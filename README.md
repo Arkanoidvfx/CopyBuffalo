@@ -20,6 +20,7 @@ Updates are **on by default**. They download in the background and install when 
 
 ## Everyday use
 
+- While CopyBuffalo is recording, ordinary **Ctrl+C** and **Ctrl+V** automatically remove trailing spaces, tabs, and line breaks from text. The same cleanup applies when pasting from history. Leading indentation and line breaks inside the text are preserved. Cleaned formatted text pastes as plain text. Marked passwords, whitespace-only selections, and clipboard data with additional file, image, or app-specific formats keep their original contents on the Windows clipboard.
 - Search your history, filter by app or content type, and pin items in groups.
 - Right-click an entry → **Open history map** to explore retained entries by day, preview them, and copy them. [History Map guide](docs/history-map.md).
 - Use the pencil or **F2** to edit a saved text entry. Use the save button to finish or the copy button to save and copy the whole entry. In **Settings → Entries**, enable **Hold a row to edit** to use a long press in place of the pencil.

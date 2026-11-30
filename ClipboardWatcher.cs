@@ -125,7 +125,7 @@ sealed class ClipboardWatcher : IDisposable
                 if (Paused || _lastSequence != sequence) return;
                 var (capturedSequence, owner, d) = _readClipboard(limits);
                 _lastSequence = capturedSequence; // Associate the snapshot with its copy, never with a later clipboard change.
-                if (d == null) return;
+                if (d == null || (_source != null && owner == _source.Handle)) return;
                 var sourceApp = _sourceApp(owner);
                 if (App.TraceOn) App.Trace($"capture: seq={sequence}->{capturedSequence} attempt={attempt} app={sourceApp ?? "?"} formats={string.Join(",", d.GetFormats())}");
                 if (OwnItem(d) is { } id)
@@ -153,7 +153,15 @@ sealed class ClipboardWatcher : IDisposable
                 if (ReadFolder(d) is { } folder) { await RunQueued(async () => await _ui.InvokeAsync(() => _store.AddFolder(folder, now, sourceApp))); return; }
                 if (ReadFiles(d, limits) is { } paths) { await RunQueued(() => AddFilesAsync(paths, now, sourceApp, limits)); return; }
                 if (ReadFile(d, limits) is var (path, kind)) { await RunQueued(() => AddFileAsync(path, kind, now, sourceApp, limits)); return; }
-                if (ReadText(d, limits) is var (text, rtf, html)) { await RunQueued(async () => await _ui.InvokeAsync(() => _store.Add(text, rtf, html, now, sourceApp))); return; }
+                if (ReadText(d, limits) is var (text, rtf, html))
+                {
+                    var trimmed = Paster.TrimTrailingWhitespace(text);
+                    var cleanup = trimmed.Length != text.Length && _source != null
+                        ? CleanClipboardAsync(_source.Handle, capturedSequence, trimmed) : Task.CompletedTask;
+                    await RunQueued(async () => await _ui.InvokeAsync(() => _store.Add(text, rtf, html, now, sourceApp)));
+                    await cleanup;
+                    return;
+                }
                 if (d.GetDataPresent("GIF") && d.GetData("GIF") is MemoryStream { Length: > 0 } gifStream && gifStream.Length <= limits.MaxFileBytes)
                 {
                     var gif = gifStream.ToArray();
@@ -170,6 +178,15 @@ sealed class ClipboardWatcher : IDisposable
                 await Task.Delay(Math.Min(5 << Math.Min(attempt, 5), 100));
             }
             catch (Exception e) { App.Trace($"capture skipped: {e.GetType().Name}: {e.Message}"); return; } // владелец умер до отложенного рендера и т.п.
+        }
+    }
+
+    async Task CleanClipboardAsync(IntPtr listener, uint sequence, string text)
+    {
+        for (int attempt = 0; attempt < 10 && !Paused && _sequence() == sequence; attempt++)
+        {
+            if (ClipboardTextCleanup.TryWrite(listener, sequence, text)) return;
+            await Task.Delay(10);
         }
     }
 

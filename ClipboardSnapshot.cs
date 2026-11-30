@@ -15,8 +15,8 @@ static class ClipboardSnapshot
         System.Windows.Forms.Application.OleRequired();
         // WPF GetDataObject retries with Thread.Sleep(100), blocking notifications for up to a second.
         // Retry asynchronously in the watcher instead; never hold OpenClipboard across OLE rendering.
-        Marshal.ThrowExceptionForHR(OleGetClipboard(out var ole));
         var sequence = Native.GetClipboardSequenceNumber();
+        Marshal.ThrowExceptionForHR(OleGetClipboard(out var ole));
         var owner = Native.GetClipboardOwner();
         var source = new DataObject(ole);
         if (source.GetFormats().Length == 0 && CountClipboardFormats() > 0) throw new ExternalException("Clipboard formats are not ready");

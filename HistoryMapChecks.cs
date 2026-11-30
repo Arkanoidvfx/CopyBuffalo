@@ -218,6 +218,35 @@ internal sealed partial class HistoryMapWindow
                 && Paster.TrimTrailingWhitespace(" \t") == " \t", "plain copy cleans text and preserves passwords and standalone whitespace");
             check(ClipStack.Plan([padded, new ClipItem { Text = "next\t" }]).Single().Text == cleanText + "\r\n\r\nnext",
                 "stack paste removes trailing whitespace from each clip before joining them");
+            var liveStore = new HistoryStore(Path.Combine(directory, "clipboard-cleanup.dat"));
+            using (var listener = new ClipboardWatcher(liveStore))
+            {
+                Clipboard.SetText(paddedText);
+                Pump(() => liveStore.Items.Any(i => i.Text == paddedText) && !listener.Capturing);
+                check(Clipboard.GetText() == cleanText && liveStore.Items.Count == 1,
+                    "ordinary Windows paste reads cleaned text without opening history or capturing the cleanup twice");
+                var earlier = Native.GetClipboardSequenceNumber();
+                var richCopy = new DataObject();
+                richCopy.SetData(DataFormats.UnicodeText, "rich text   ");
+                richCopy.SetData(DataFormats.Html, "<b>rich text</b>   ");
+                Clipboard.SetDataObject(richCopy, true);
+                Pump(() => liveStore.Items.Any(i => i.Text == "rich text   ") && !listener.Capturing);
+                check(Clipboard.GetText() == "rich text" && !Clipboard.ContainsData(DataFormats.Html),
+                    "ordinary rich text cleanup supplies matching plain text to the paste target");
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                check(ClipboardTextCleanup.TryWrite(hwnd, earlier, "stale") && Clipboard.GetText() == "rich text",
+                    "cleanup cannot overwrite a newer copy");
+                richCopy.SetData("CopyBuffalo.Test.NonTextPayload", new MemoryStream([1, 2, 3]));
+                richCopy.SetData(DataFormats.UnicodeText, "mixed   ");
+                Clipboard.SetDataObject(richCopy, true);
+                Pump(() => liveStore.Items.Any(i => i.Text == "mixed   ") && !listener.Capturing);
+                check(Clipboard.GetText() == "mixed   " && Clipboard.ContainsData("CopyBuffalo.Test.NonTextPayload"),
+                    "cleanup preserves a mixed-format clipboard");
+                Clipboard.SetDataObject(Paster.TextClipboard("secret   ", sensitive: true), true);
+                Pump(() => liveStore.Items.Any(i => i.IsSensitive && i.Text == "secret   ") && !listener.Capturing);
+                check(Clipboard.GetText() == "secret   " && Clipboard.ContainsData("CanIncludeInClipboardHistory"),
+                    "ordinary password copies retain significant whitespace and privacy metadata");
+            }
             foreach (bool dark in new[] { true, false })
             foreach (var width in new[] { 1280, 800, 801, 802 })
             {
