@@ -205,6 +205,19 @@ internal sealed partial class HistoryMapWindow
             check(System.Windows.Clipboard.GetText() == "ЯС42вн000839" && original.Text == "ЯС42-000839"
                 && replacementData?.GetDataPresent(DataFormats.Html, false) == false && replacementData.GetDataPresent(Paster.OwnFormat),
                 "paste replacement writes plain text and the history marker to the isolated clipboard");
+            const string cleanText = "  first  line \r\n\tsecond 😀!";
+            const string paddedText = cleanText + " \t\r\n\u00a0\u2003\n";
+            var padded = new ClipItem { Text = paddedText, Html = "<b>padded</b> ", Rtf = @"{\rtf1 padded\par}" };
+            Paster.SetClipboardAsync(padded, false, store.ImagesDir).GetAwaiter().GetResult();
+            var trimmedData = Clipboard.GetDataObject()!;
+            check(Clipboard.GetText() == cleanText && padded.Text == paddedText
+                && !trimmedData.GetDataPresent(DataFormats.Html, false) && !trimmedData.GetDataPresent(DataFormats.Rtf, false),
+                "history paste removes trailing Unicode whitespace without changing indentation, internal line breaks or the saved clip");
+            check((string)Paster.TextClipboard(paddedText).GetData(DataFormats.UnicodeText) == cleanText
+                && (string)Paster.TextClipboard(paddedText, sensitive: true).GetData(DataFormats.UnicodeText) == paddedText
+                && Paster.TrimTrailingWhitespace(" \t") == " \t", "plain copy cleans text and preserves passwords and standalone whitespace");
+            check(ClipStack.Plan([padded, new ClipItem { Text = "next\t" }]).Single().Text == cleanText + "\r\n\r\nnext",
+                "stack paste removes trailing whitespace from each clip before joining them");
             foreach (bool dark in new[] { true, false })
             foreach (var width in new[] { 1280, 800, 801, 802 })
             {

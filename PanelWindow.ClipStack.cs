@@ -34,7 +34,7 @@ internal static class ClipStack
             for (end = i + 1; end < items.Count && (text && IsText(items[end]) || visual && items[end].IsVisualMedia); end++) { }
             var run = items.Skip(i).Take(end - i).ToArray();
             steps.Add(new(run, text && run.Length > 1
-                ? Join(run.Select(item => Replace(item) ?? item.Text))
+                ? Join(run.Select(item => Paster.TrimTrailingWhitespace(Replace(item) ?? item.Text)))
                 : Replace(run[0])));
         }
         return steps;

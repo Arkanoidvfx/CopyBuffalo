@@ -51,11 +51,16 @@ static class Paster
             });
             data = ImageClipboard(bitmap, png);
         }
-        else data.SetData(DataFormats.UnicodeText, textOverride ?? item.Text);
-        if (!plainText && textOverride == null && !item.IsSensitive && item.ImageHash == null)
+        else
         {
-            if (item.Rtf != null) data.SetData(DataFormats.Rtf, item.Rtf);
-            if (item.Html != null) data.SetData(DataFormats.Html, item.Html);
+            var text = textOverride ?? item.Text;
+            if (!item.IsSensitive && !item.IsMedia) text = TrimTrailingWhitespace(text);
+            data.SetData(DataFormats.UnicodeText, text);
+            if (!plainText && !item.IsSensitive && textOverride == null && text == item.Text)
+            {
+                if (item.Rtf != null) data.SetData(DataFormats.Rtf, item.Rtf);
+                if (item.Html != null) data.SetData(DataFormats.Html, item.Html);
+            }
         }
         if (item.IsSensitive) MarkSensitive(data);
         WriteItemClipboard(data, item.Id, isCurrent);
@@ -170,10 +175,17 @@ static class Paster
         data.SetData("CanUploadToCloudClipboard", new MemoryStream(new byte[4]));
     }
 
+    internal static string TrimTrailingWhitespace(string text)
+    {
+        var trimmed = text.TrimEnd();
+        // A standalone space or line break can itself be the selected symbol.
+        return trimmed.Length == 0 ? text : trimmed;
+    }
+
     internal static DataObject TextClipboard(string text, bool excludeFromHistory = false, bool sensitive = false)
     {
         var data = new DataObject();
-        data.SetData(DataFormats.UnicodeText, text);
+        data.SetData(DataFormats.UnicodeText, sensitive ? text : TrimTrailingWhitespace(text));
         if (sensitive) MarkSensitive(data);
         if (excludeFromHistory)
         {
