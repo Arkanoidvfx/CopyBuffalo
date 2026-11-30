@@ -256,9 +256,9 @@
     <value>अपडेट शुरू नहीं किया जा सका।</value>
     <comment>Не удалось запустить обновление.</comment>
   </data>
-  <data name="S096FF9C9A5A1D779" xml:space="preserve">
-    <value>स्थानीय AI घटक स्थापित नहीं है। CopyBuffalo का पूर्ण इंस्टॉलर चलाकर स्थानीय AI घटक चुनें; छवि अनुवाद के लिए भी यह आवश्यक है।</value>
-    <comment>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</comment>
+  <data name="S31420BBC63C7BABB" xml:space="preserve">
+    <value>स्थानीय AI का उपयोग करने के लिए CopyBuffalo-AI-Setup.exe इंस्टॉल करें।</value>
+    <comment>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</comment>
   </data>
   <data name="S1C386BD08B121ED9" xml:space="preserve">
     <value>इस वीडियो में ऑडियो नहीं है।</value>

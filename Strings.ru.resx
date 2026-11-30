@@ -256,9 +256,9 @@
     <value>Не удалось запустить обновление.</value>
     <comment>Не удалось запустить обновление.</comment>
   </data>
-  <data name="S096FF9C9A5A1D779" xml:space="preserve">
-    <value>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</value>
-    <comment>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</comment>
+  <data name="S31420BBC63C7BABB" xml:space="preserve">
+    <value>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</value>
+    <comment>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</comment>
   </data>
   <data name="S1C386BD08B121ED9" xml:space="preserve">
     <value>В видео нет звука.</value>

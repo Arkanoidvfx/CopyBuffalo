@@ -9,6 +9,9 @@ https://github.com/dotnet/runtime
 https://github.com/dotnet/wpf
 Included license and third-party notices are in licenses/.
 
+QRCoder 1.6.0 (QR code for phone pairing): MIT License, Copyright (c) 2013-2018 Raffael Herrmann.
+https://github.com/codebude/QRCoder
+
 IBM Plex Sans and IBM Plex Mono (static Regular/SemiBold): SIL Open Font License 1.1.
 IBM Plex Sans Devanagari (static Regular/SemiBold) uses the same license and source revision.
 Copyright 2017 IBM Corp., Reserved Font Name "Plex".
@@ -42,9 +45,9 @@ llama.cpp b9728 — MIT.
 https://github.com/ggml-org/llama.cpp/releases/tag/b9728
 https://github.com/ggml-org/llama.cpp/tree/b9728
 Windows CPU and CUDA 13.3 builds; native runtime DLLs distributed together.
-Qwen3.5-4B — Apache 2.0; Q4_K_M GGUF by Unsloth.
-https://huggingface.co/Qwen/Qwen3.5-4B
-https://huggingface.co/unsloth/Qwen3.5-4B-GGUF
+MiniCPM5-2B — Apache 2.0. Q4_K_M GGUF by OpenBMB.
+https://huggingface.co/openbmb/MiniCPM5-2B
+https://huggingface.co/openbmb/MiniCPM5-2B-GGUF
 NVIDIA CUDA runtime/cuBLAS — NVIDIA CUDA EULA (redistributable components).
 https://docs.nvidia.com/cuda/eula/index.html
 Microsoft Visual C++ app-local redistributable runtime — Microsoft terms.

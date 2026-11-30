@@ -1,4 +1,4 @@
-CopyBuffalo 0.2.13
+CopyBuffalo 0.2.14
 Windows 10 (1809+) / Windows 11, Intel/AMD x64
 
 DOWNLOAD
@@ -11,13 +11,11 @@ Standard: download and run CopyBuffalo-Setup.exe.
 Includes clipboard history, local OCR, FFmpeg, and .NET.
 No administrator access or separate runtime installation is needed.
 
-Optional AI: download and run CopyBuffalo-Full-Setup.cmd. It downloads
-the two full-package parts, verifies SHA-256, and opens the installer.
-You may also download both .part1 and .part2 manually beside the CMD
-file; existing parts are reused. Keep them together until it finishes.
-Allow about 3.5 GB for the parts, another 3.5 GB for assembly,
-and additional installation space. The full package adds the model
-and CPU/NVIDIA runtime for prompt compression and image translation.
+Optional AI for proofreading, prompt compression and screenshot translation:
+https://github.com/Arkanoidvfx/CopyBuffalo/releases/download/ai-minicpm5-v1/CopyBuffalo-AI-Setup.exe
+Run this installer once. It downloads and verifies MiniCPM5-2B (1.56 GB).
+For offline setup, place MiniCPM5-2B-Q4_K_M.gguf from the same AI release
+beside the installer. App updates reuse the installed AI pack.
 
 Versions 0.2.3 and older need one manual upgrade to 0.2.4 because the
 installer filename has changed. Later updates use CopyBuffalo-Setup.exe.

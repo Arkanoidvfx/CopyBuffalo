@@ -2,13 +2,12 @@ param([string]$WorkRoot, [string]$InputsRepo)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 $inputs=if ($InputsRepo) { (Resolve-Path -LiteralPath $InputsRepo).Path } else { $repo }
-$root=if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { Join-Path $repo '.tmp\release-v0.2.13' }
+$version=([xml](Get-Content -LiteralPath (Join-Path $repo 'ArkCopyBuffer.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$root=if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { Join-Path $repo (".tmp/release-v"+$version) }
 $commit=(& git -C $repo rev-parse HEAD).Trim()
-$version='0.2.13'
 $source=Join-Path $root 'source'
 $stage=Join-Path $root 'main'
 $output=Join-Path $root 'dist'
-$ai=Join-Path $inputs '.cache\distribution-ai'
 $sdk=Join-Path $inputs '.cache\distribution-tools\dotnet\dotnet.exe'
 
 $env:TEMP=Join-Path $root 'temp'; $env:TMP=$env:TEMP
@@ -19,7 +18,7 @@ function Run-Low([string]$Exe,[string[]]$Parameters,[string]$Log,[int]$Timeout=1
     if (!$process.WaitForExit($Timeout)) { $process.Kill(); throw "Timed out: $Log" }
     if ($process.ExitCode) { throw "Command failed ($($process.ExitCode)): $Log" }
 }
-if ((Get-PSDrive ([IO.Path]::GetPathRoot($root).TrimEnd(':\'))).Free -lt 13GB -or (Get-PSDrive C).Free -lt 3GB) { throw 'Insufficient disk space for release build.' }
+if ((Get-PSDrive ([IO.Path]::GetPathRoot($root).TrimEnd(':\'))).Free -lt 4GB -or (Get-PSDrive C).Free -lt 3GB) { throw 'Insufficient disk space for release build.' }
 if ((Test-Path -LiteralPath $source) -or (Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $output)) { throw 'Refusing to overwrite an existing versioned release.' }
 New-Item -ItemType Directory -Force $env:TEMP,$source,$stage,$output,(Join-Path $stage 'licenses') | Out-Null
 $archive=Join-Path $root 'source.zip'
@@ -36,23 +35,26 @@ Get-ChildItem -LiteralPath (Join-Path $inputs '.cache\distribution-licenses') -F
 foreach ($name in @('INSTALL.txt','INSTALL-RU.txt','THIRD-PARTY-NOTICES.txt')) { Copy-Item -LiteralPath (Join-Path $source ('packaging\'+$name)) -Destination $stage }
 $runtime=@(Get-ChildItem -LiteralPath $stage -File -Recurse | ForEach-Object { @{name=[IO.Path]::GetRelativePath($stage,$_.FullName);hash=(Get-FileHash -LiteralPath $_.FullName).Hash} })
 $runtime | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'runtime-files.json')
-$model=Join-Path $ai 'models\Qwen3.5-4B-Q4_K_M.gguf'
-$manifest=Get-Content -LiteralPath (Join-Path $inputs 'dist\manifest.json') -Raw | ConvertFrom-Json
-if ((Get-FileHash -LiteralPath $model).Hash.ToLowerInvariant() -ne $manifest.modelSha256) { throw 'Cached model hash mismatch.' }
+$aiModel=Import-PowerShellDataFile (Join-Path $source 'packaging/AiModel.psd1')
+$manifest=[ordered]@{platform='Windows 10 1809+ / Windows 11, Intel/AMD x64'; dotnet='10.0.12 self-contained'; ffmpeg='9.0.1 full_build-www.gyan.dev'}
 $compiler=Join-Path $inputs '.cache\distribution-tools\inno\ISCC.exe'
 $iss=Join-Path $source 'packaging\ArkCopyBuffer.iss'
 Run-Low $compiler @(('/DAppVersion='+$version),('/DStageDir='+$stage),('/DOutputDir='+$output),$iss) (Join-Path $root 'core-setup.log')
-Run-Low $compiler @('/DFullPack=1',('/DAppVersion='+$version),('/DStageDir='+$stage),('/DAiDir='+$ai),('/DOutputDir='+$output),$iss) (Join-Path $root 'full-setup.log')
 foreach ($name in @('INSTALL.txt','INSTALL-RU.txt')) { Copy-Item -LiteralPath (Join-Path $source ('packaging\'+$name)) -Destination $output }
 Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination $output
 $manifest.version=$version
-$manifest | Add-Member -NotePropertyName sourceCommit -NotePropertyValue $commit -Force
-$manifest | Add-Member -NotePropertyName languages -NotePropertyValue @('en','ru','zh-Hans','zh-Hant','zh-HK','ja','hi') -Force
-$manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'manifest.json') -Encoding utf8
-Get-ChildItem -LiteralPath $output -Filter '*.exe' -File | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()+'  '+$_.Name } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
-& (Join-Path $source 'packaging\Prepare-GitHubRelease.ps1') -Dist $output *> (Join-Path $root 'split.log')
-& (Join-Path $source 'packaging\Test-AiSetup.ps1') -Directory (Join-Path $root 'packaged-launcher-check') *> (Join-Path $root 'packaged-launcher-check.log')
-if ($LASTEXITCODE -or (Test-Path -LiteralPath (Join-Path $root 'packaged-launcher-check\ERROR.txt'))) { throw 'Packaged AI launcher verification failed.' }
+$manifest.ai=$aiModel.Description
+$manifest.modelSha256=$aiModel.Sha256
+$manifest.sourceCommit=$commit
+$manifest.languages=@('en','ru','zh-Hans','zh-Hant','zh-HK','ja','hi')
+$manifest.aiInstaller="https://github.com/Arkanoidvfx/CopyBuffalo/releases/download/$($aiModel.Tag)/CopyBuffalo-AI-Setup.exe"
+$assets=Join-Path $output 'github'
+New-Item -ItemType Directory -Path $assets | Out-Null
+$manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $assets 'manifest.json') -Encoding utf8
+foreach ($name in 'CopyBuffalo-Setup.exe','INSTALL.txt','INSTALL-RU.txt','LICENSE') {
+    Move-Item -LiteralPath (Join-Path $output $name) -Destination $assets
+}
+Get-ChildItem -LiteralPath $assets -File | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()+'  '+$_.Name } | Set-Content -LiteralPath (Join-Path $assets 'SHA256SUMS.txt') -Encoding ascii
 foreach ($language in @('en','ru','zh-Hans','zh-Hant','zh-HK','ja','hi')) {
     $directory=Join-Path $root ('regression-'+$language)
     Run-Low $exe @('--selftest',$directory,$language) (Join-Path $root ('regression-'+$language+'.process.log')) 60000
@@ -64,19 +66,11 @@ foreach ($language in @('en','ru','zh-Hans','zh-Hant','zh-HK','ja','hi')) {
 & (Join-Path $source 'packaging\Test-Distribution.ps1') -StageRoot $root *> (Join-Path $root 'distribution-check.log')
 & (Join-Path $source 'packaging\Test-Updater.ps1') -Sdk $sdk -App $exe *> (Join-Path $root 'helper-check.log')
 if ($LASTEXITCODE) { throw 'Updater helper verification failed.' }
-$assets=Join-Path $output 'github'
-$env:ARKCOPYBUFFER_VERIFY_ONLY='1'
-try { Run-Low $env:ComSpec @('/d','/c',(Join-Path $assets 'CopyBuffalo-Full-Setup.cmd')) (Join-Path $root 'launcher-check.log') 180000 }
-finally { Remove-Item Env:ARKCOPYBUFFER_VERIFY_ONLY }
-$assembled=[IO.Path]::GetFullPath((Join-Path $assets 'CopyBuffalo-Full-Setup.exe'))
-if (!$assembled.StartsWith([IO.Path]::GetFullPath($output)+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe assembly cleanup path.' }
-if ((Get-FileHash -LiteralPath $assembled).Hash -ne (Get-FileHash -LiteralPath (Join-Path $output 'CopyBuffalo-Full-Setup.exe')).Hash) { throw 'Full installer launcher hash mismatch.' }
-Remove-Item -LiteralPath $assembled
 $records=@()
 foreach ($file in Get-ChildItem -LiteralPath $assets -File) {
     $records+=[ordered]@{name=$file.Name;bytes=$file.Length;digest=('sha256:'+(Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant())}
 }
-if ($records.Count -ne (7 + @(Get-ChildItem -LiteralPath $assets -Filter '*.part*' -File).Count)) { throw 'Incomplete release assets.' }
+if ($records.Count -ne 6) { throw 'Incomplete app release assets.' }
 @{version=$version;sourceCommit=$commit;productVersion=$product.ProductVersion;assets=$records;validated=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root 'validation.json')
-'PASS: installers, seven-language regressions, distribution, updater helper, full launcher and hash checks.' | Set-Content -LiteralPath (Join-Path $root 'PASS.txt')
+'PASS: app installer, seven-language regressions, distribution, updater helper and checksums.' | Set-Content -LiteralPath (Join-Path $root 'PASS.txt')
 Get-Content -LiteralPath (Join-Path $root 'PASS.txt')

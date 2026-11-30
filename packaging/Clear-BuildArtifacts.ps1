@@ -13,9 +13,9 @@ foreach ($asset in $validation.assets) {
     $path=Join-Path $current ('github\'+$asset.name)
     if ((Get-Item -LiteralPath $path).Length -ne $asset.bytes -or ('sha256:'+(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()) -ne $asset.digest) { throw "Current release asset mismatch: $($asset.name)" }
 }
-$manifest=Get-Content -Raw -LiteralPath (Join-Path $repo 'dist\manifest.json') | ConvertFrom-Json
-$model=Join-Path $repo '.cache\distribution-ai\models\Qwen3.5-4B-Q4_K_M.gguf'
-if ((Get-FileHash -LiteralPath $model).Hash.ToLowerInvariant() -ne $manifest.modelSha256) { throw 'Permanent AI build cache is not ready.' }
+$aiModel=Import-PowerShellDataFile (Join-Path $PSScriptRoot 'AiModel.psd1')
+$model=Join-Path $repo ('.cache/models/' + $aiModel.FileName)
+if ((Get-FileHash -LiteralPath $model).Hash -ne $aiModel.Sha256) { throw 'Permanent AI build cache is not ready.' }
 if (!(Test-Path -LiteralPath (Join-Path $repo '.cache\distribution-licenses\Dotnet-LICENSE.txt'))) { throw 'Permanent license cache is not ready.' }
 $targets=@('.tmp','bin','obj','.cache\ocr\target','.cache\ocr\temp','dist\github','dist\v0.2.1','dist\v0.2.2','dist\v0.2.3','dist\v0.2.4') |
     ForEach-Object { Join-Path $repo $_ } | Where-Object { $_ -ne $current }

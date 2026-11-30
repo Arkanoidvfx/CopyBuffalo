@@ -256,9 +256,9 @@
     <value>無法啟動更新。</value>
     <comment>Не удалось запустить обновление.</comment>
   </data>
-  <data name="S096FF9C9A5A1D779" xml:space="preserve">
-    <value>尚未安裝本機 AI 元件。請執行 CopyBuffalo 完整安裝程式並選取本機 AI 元件；影像翻譯也需要此元件。</value>
-    <comment>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</comment>
+  <data name="S31420BBC63C7BABB" xml:space="preserve">
+    <value>請安裝 CopyBuffalo-AI-Setup.exe 以使用本機 AI。</value>
+    <comment>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</comment>
   </data>
   <data name="S1C386BD08B121ED9" xml:space="preserve">
     <value>此影片沒有音訊。</value>

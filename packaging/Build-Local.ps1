@@ -69,10 +69,11 @@ public static class LocalBuildIsolation
 $station=[LocalBuildIsolation]::Open()
 try {
     if ($Installers) {
+        $version=([xml](Get-Content (Join-Path $repo 'ArkCopyBuffer.csproj') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
         $releasePid=[LocalBuildIsolation]::Start((Get-Command pwsh.exe).Source,('-NoProfile -File "'+(Join-Path $repo 'packaging\Build-Release.ps1')+'"'))
         do { $code=[LocalBuildIsolation]::Wait($releasePid,30000) } while ($code -eq [int]::MinValue)
-        if ($code) { throw "Installer build failed ($code); inspect .tmp/release-v0.2.13 logs." }
-        Get-Content -LiteralPath (Join-Path $repo '.tmp\release-v0.2.13\PASS.txt')
+        if ($code) { throw "Installer build failed ($code); inspect .tmp/release-v$version logs." }
+        Get-Content -LiteralPath (Join-Path $repo ".tmp/release-v$version/PASS.txt")
         return
     }
     & $sdk publish (Join-Path $repo 'ArkCopyBuffer.csproj') -c Release --nologo -o $stage *> (Join-Path $root 'build.log')

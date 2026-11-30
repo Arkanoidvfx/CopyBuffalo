@@ -1,15 +1,12 @@
 #ifndef AppVersion
-  #define AppVersion "0.2.13"
+  #define AppVersion "0.2.14"
 #endif
 
 [Setup]
 AppId=ArkCopyBuffer
 AppName=CopyBuffalo
-#ifdef FullPack
-OutputBaseFilename=CopyBuffalo-Full-Setup
-#else
 OutputBaseFilename=CopyBuffalo-Setup
-#endif
+
 DefaultDirName={localappdata}\Programs\ArkCopyBuffer
 AppVersion={#AppVersion}
 AppPublisher=Arkanoidvfx
@@ -59,18 +56,6 @@ russian.UnsupportedSystem=Поддерживаются только Windows 10 �
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-#ifdef FullPack
-Source: "{#AiDir}\*"; DestDir: "{app}\ai"; Excludes: "models\*"; Components: ai; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#AiDir}\models\*.gguf"; DestDir: "{app}\ai\models"; Components: ai; Flags: ignoreversion solidbreak
-
-[Types]
-Name: "full"; Description: "{cm:FullInstall}"
-Name: "custom"; Description: "{cm:CustomInstall}"; Flags: iscustom
-
-[Components]
-Name: "core"; Description: "{cm:CoreComponent}"; Types: full custom; Flags: fixed
-Name: "ai"; Description: "{cm:AiComponent}"; Types: full custom
-#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"

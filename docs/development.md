@@ -51,15 +51,13 @@ pwsh -NoProfile -File packaging/Build-Distribution.ps1
 pwsh -NoProfile -File packaging/Build-Distribution.ps1 -WithAI
 ```
 
-The full build also requires the model (`-Model`), official llama.cpp CPU/CUDA packages under `.cache/distribution-tools/llama-cpu` and `llama-cuda`, and Microsoft VC runtime DLLs (`-VcRuntimeDir`). Keep component licenses alongside these cached inputs. Output goes to `dist/`; staging goes to `.tmp/distribution/`.
-
-For GitHub, `packaging/Prepare-GitHubRelease.ps1` splits the full installer into 1.9 GB parts, reads them back to verify SHA-256, and writes `dist/github/`. `CopyBuffalo-Full-Setup.cmd` downloads missing parts from its pinned release, verifies each part and the assembled installer, then opens it using Windows PowerShell 5.1. The CMD is the single public AI setup link; existing verified parts also work offline. Set `ARKCOPYBUFFER_VERIFY_ONLY=1` to verify without launching the installer.
+Build the optional AI pack independently with `pwsh -File packaging/Build-AiPack.ps1`. It reads the verified model from `.cache/models/` and the staged CPU/CUDA runtimes and licenses from `.cache/distribution-ai/`. The installer owns `%LOCALAPPDATA%\ArkCopyBuffer\ai` and has a separate uninstall entry. Old bundled installations and explicit registry overrides remain supported.
 
 ## Release and update contract
 
-1. Increase `<Version>` in `ArkCopyBuffer.csproj` and update the installation guides.
-2. Build, run the relevant checks, and prepare both distributions.
-3. Publish a stable `v<Version>` release in `Arkanoidvfx/CopyBuffalo`. Upload **CopyBuffalo-Setup.exe** with that exact name, plus the optional full-package parts, launcher, guides, manifest, and checksums.
+1. Bump the project version and update the installation guides. Commit the intended release source.
+2. Run `packaging/Build-Release.ps1` on the isolated Windows station. It builds the committed source, validates the app, and prepares app assets in the work root under `dist/github/`. Ordinary releases require only the standard build inputs.
+3. Publish the assets from that directory under `v<Version>`. Keep the standard installer name **CopyBuffalo-Setup.exe** for automatic updates. Link the existing AI pack in the notes. When the model or its runtime changes, assign a new independent tag in `packaging/AiModel.psd1`, update the download links, and run `Build-AiPack.ps1`. Publish its installer, checksums, and the pinned GGUF to that tag with `--latest=false`. Each file is below GitHub’s 2 GiB asset limit.
 4. Confirm the public GitHub API exposes the asset's size and `sha256` digest and that the download works without authentication.
 
 `AppUpdater.cs` accepts stable releases from this repository only. It verifies the core installer's size and GitHub SHA-256 on download and again before installation. The app checks at startup and every 15 minutes; automatic updates default to on. Installation waits for 30 seconds with the panel hidden and no pending capture, editor, selection, drag, or processing work. The app saves history before exiting, then a hidden helper runs Inno Setup and restarts it.

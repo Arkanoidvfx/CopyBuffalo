@@ -256,9 +256,9 @@
     <value>无法启动更新。</value>
     <comment>Не удалось запустить обновление.</comment>
   </data>
-  <data name="S096FF9C9A5A1D779" xml:space="preserve">
-    <value>未安装本地 AI 组件。请运行 CopyBuffalo 完整安装程序并选择本地 AI 组件；图像翻译也需要它。</value>
-    <comment>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</comment>
+  <data name="S31420BBC63C7BABB" xml:space="preserve">
+    <value>请安装 CopyBuffalo-AI-Setup.exe 以使用本地 AI。</value>
+    <comment>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</comment>
   </data>
   <data name="S1C386BD08B121ED9" xml:space="preserve">
     <value>此视频没有音频。</value>

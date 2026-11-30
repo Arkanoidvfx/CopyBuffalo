@@ -53,11 +53,9 @@ Screenshots use sample data, rendered from the app's own controls.
 
 ## Optional local AI
 
-Prompt compression, grammar fixes, and translation of image labels into Russian need the full package. **[Download the AI setup launcher](https://github.com/Arkanoidvfx/CopyBuffalo/releases/latest/download/CopyBuffalo-Full-Setup.cmd)** and run it. It downloads both package parts, verifies SHA-256, and opens the full installer. For offline installation, download both `CopyBuffalo-Full-Setup.exe.part1` and `.part2` from the [release page](https://github.com/Arkanoidvfx/CopyBuffalo/releases/latest) beside the CMD file.
+Install CopyBuffalo first. For prompt compression, proofreading, and screenshot translation, run the **[MiniCPM AI installer](https://github.com/Arkanoidvfx/CopyBuffalo/releases/download/ai-minicpm5-v1/CopyBuffalo-AI-Setup.exe)** once. It includes the CPU and NVIDIA runtimes and downloads the verified 1.56 GB MiniCPM5-2B model. The AI pack stays installed across app updates.
 
-The full download is about 3.5 GB. Allow another 3.5 GB to assemble it, plus installation space. It includes the model and CPU/NVIDIA runtime. Later app updates use the smaller standard installer.
-
-Versions 0.2.3 and older need one manual upgrade to 0.2.4 because the installer filename changed. Later versions update automatically using `CopyBuffalo-Setup.exe`.
+For offline installation, place the [model file](https://github.com/Arkanoidvfx/CopyBuffalo/releases/download/ai-minicpm5-v1/MiniCPM5-2B-Q4_K_M.gguf) beside the AI installer before running it. Existing Qwen installations continue to work. Installing the pack selects MiniCPM unless you configured a custom model path.
 
 ## Your data
 

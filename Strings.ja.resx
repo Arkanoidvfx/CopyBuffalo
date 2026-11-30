@@ -256,9 +256,9 @@
     <value>更新を開始できませんでした。</value>
     <comment>Не удалось запустить обновление.</comment>
   </data>
-  <data name="S096FF9C9A5A1D779" xml:space="preserve">
-    <value>ローカルAIコンポーネントが未インストールです。ArkCopyBufferの完全版インストーラーでローカルAIを選択してください。画像翻訳にも必要です。</value>
-    <comment>Не установлен компонент локальной модели. Запустите CopyBuffalo-Full-Setup.exe и выберите «Сжатие промптов» (он также нужен для перевода).</comment>
+  <data name="S31420BBC63C7BABB" xml:space="preserve">
+    <value>ローカル AI を使用するには、CopyBuffalo-AI-Setup.exe をインストールしてください。</value>
+    <comment>Для локального ИИ установите CopyBuffalo-AI-Setup.exe.</comment>
   </data>
   <data name="S1C386BD08B121ED9" xml:space="preserve">
     <value>この動画には音声がありません。</value>
