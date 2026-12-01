@@ -548,6 +548,9 @@ partial class PanelWindow : Window
     /// <summary>Показать у каретки (rect в физических пикселях экрана). Вкладка — та, что была открыта в прошлый раз.</summary>
     public void ShowAt(RECT anchor)
     {
+        // Фазы в trace.log: 1,5% открытий длятся 250-1000 мс, и общая цифра show не говорит, где именно.
+        long started = System.Diagnostics.Stopwatch.GetTimestamp(), mark = started;
+        int Phase() { long now = System.Diagnostics.Stopwatch.GetTimestamp(); int ms = (int)System.Diagnostics.Stopwatch.GetElapsedTime(mark, now).TotalMilliseconds; mark = now; return ms; }
         _visibilityVersion++;
         CancelFrameWait();
         _outsideTimer.Stop();
@@ -588,14 +591,17 @@ partial class PanelWindow : Window
         RootShift.Y = Animations ? ShiftFrom : 0;
         // 1/255, а не 0: полностью прозрачное WPF может не рисовать, а первый кадр как раз должен всё прогреть.
         Root.Opacity = Animations ? 0.004 : 1;
+        int prep = Phase();
         Show();
+        int window = Phase();
         Place(anchor); // WPF при первом показе может переставить окно — фиксируем ещё раз
         if (!_hiding) AnimateInAfterFirstFrame();
         BringToFront();
+        int front = Phase();
         Search.Focus();
         bool ours = ForegroundIsOurs();
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { Active.UpdateLayout(); ShowShortcuts(); }
-        App.Trace($"  shown: foreground={(ours ? "panel" : "other")} wpfActive={IsActive}");
+        App.Trace($"  shown: foreground={(ours ? "panel" : "other")} wpfActive={IsActive} prep={prep}ms window={window}ms front={front}ms focus={Phase()}ms");
         // Курсор уже вне панели — отсчёт сразу, а не с первого ухода мыши: иначе, не наведя мышь, панель не пряталась никогда.
         // С клавиатурой это не мешает: любое нажатие останавливает отсчёт (OnKey).
         StartOutsideTimer();
