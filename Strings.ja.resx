@@ -2382,6 +2382,15 @@
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>コピーと貼り付け時に自動置換</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>検索する文字列</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>置換後の文字列</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>自動置換</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>プロファイル {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>プロファイルを削除</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>アプリを外す</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>アプリまたはウィンドウ</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>置換後</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>アプリを追加</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>プロファイルはまだありません。貼り付け時にテキストを置き換えるには追加してください。</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>プロファイルを追加</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>置換後のテキストが長すぎます。</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>検索と置換</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>検索と置換 (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>動き</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>履歴を消去</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>ピン留めをリストで表示</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>実行中のアプリから選択</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>開いているウィンドウはありません</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>その他のアプリ</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>特定のアプリに個別の置換を設定できます。実行中のアプリから選ぶか、ウィンドウタイトルの一部を入力してください。ブラウザー内の特定のサイトも指定できます。通常の Ctrl+V でも動作します。</value></data>
 </root>

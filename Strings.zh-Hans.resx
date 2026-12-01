@@ -2382,6 +2382,15 @@
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>复制和粘贴时替换文本</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>查找内容</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>替换为</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>自动替换</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>配置 {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>删除配置</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>移除应用</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>应用或窗口</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>替换为</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>添加应用</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>还没有配置。添加一个即可在粘贴时替换文本。</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>添加配置</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>替换后的文本过长。</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>查找和替换</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>查找和替换 (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>移动</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>清除历史记录</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>以列表显示固定项目</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>从正在运行的应用中选择</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>没有打开的窗口</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>其他所有应用</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>为特定程序设置单独的替换：从正在运行的应用中选择，或输入窗口标题的一部分——这样也能单独指定浏览器中的某个网站。普通的 Ctrl+V 同样适用。</value></data>
 </root>

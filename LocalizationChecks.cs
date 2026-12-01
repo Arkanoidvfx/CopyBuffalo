@@ -186,14 +186,30 @@ partial class PanelWindow
             LocalizationChecks.Require(chosen == other, "Language selection emits preference without restarting");
             panel.SetLanguagePreference(UiText.Language);
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "language.png"));
-            var rule = new PasteReplacement(true, "-", "вн");
+            var rule = new PasteReplacement([new ReplacementProfile(true, "зв", "вн", [new("Telegram", "ПП"), new("ERP", "12")]), new ReplacementProfile(false, "-", "")]);
             panel.PasteReplacementRule = rule;
             PasteReplacement? changedRule = null;
             panel.PasteReplacementChanged += value => changedRule = value;
-            panel.PasteReplacementTo.Text = "";
-            LocalizationChecks.Require(changedRule == rule with { To = "" } && panel.PasteReplacementFrom.IsEnabled,
+            panel.ReplacementBoxes[0].To.Text = "";
+            LocalizationChecks.Require(changedRule?.Profiles is [{ To: "", Apps.Length: 2 }, { Enabled: false }] && rule.Profiles[0].To == "вн"
+                && panel.ReplacementBoxes[0].From.IsEnabled && !panel.ReplacementBoxes[1].From.IsEnabled,
                 "Enabled replacement accepts a literal sequence and can delete it");
-            panel.PasteReplacementTo.Text = rule.To;
+            panel.AddReplacementProfileButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            LocalizationChecks.Require(changedRule?.Profiles.Length == 3 && panel.ReplacementBoxes.Count == 3, "Adding a replacement profile adds an empty card");
+            static IEnumerable<DependencyObject> Logical(DependencyObject root) =>
+                LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>().SelectMany(child => Logical(child).Prepend(child));
+            void AddApp() => Logical(panel.ReplacementProfiles.Children[2]).OfType<Button>()
+                .Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == UiText.T("Добавить приложение")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            AddApp();
+            AddApp();
+            LocalizationChecks.Require(changedRule?.Profiles[2].Apps.Length == 1, "Adding an app twice reuses the blank row instead of stacking empty ones");
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            var running = PasteTarget.Running();
+            LocalizationChecks.Require(started.ElapsedMilliseconds < 250, $"App picker lists running apps quickly ({started.ElapsedMilliseconds} ms)");
+            string self = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+            LocalizationChecks.Require(running.All(a => a.Process.Length > 0 && a.Title.Length > 0 && !a.Process.Equals(self, StringComparison.OrdinalIgnoreCase))
+                && running.DistinctBy(a => a.Process, StringComparer.OrdinalIgnoreCase).Count() == running.Count, "App picker lists each running window app once, without CopyBuffalo");
+            panel.PasteReplacementRule = rule;
             LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "view-settings.png"));
             panel.AutoUpdate = true;
             panel.SetUpdateStatus(UiText.T("У вас последняя версия."), false, false);
@@ -208,6 +224,9 @@ partial class PanelWindow
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "storage.png"));
             panel.ShowVfxSettings_Click(panel.VfxSettingsTab, new RoutedEventArgs());
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "vfx.png"));
+            panel.ShowReplacementSettings_Click(panel.ReplacementSettingsTab, new RoutedEventArgs());
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "replacement.png"));
+            LocalizationChecks.Save(panel.Root, 792, 1000, Path.Combine(directory, "replacement-full.png"));
         }
         finally { panel.Close(); }
     }

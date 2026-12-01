@@ -226,7 +226,7 @@ partial class PanelWindow
             && ClipStack.Plan([a], replacement).Single().Text == "A", "paste replacement applies to single and grouped text in a stack");
         bool rejected = false;
         var longText = new string('a', 500_001);
-        try { _ = ClipStack.Plan([Text(longText), Text(longText), Text(longText)], replacement with { To = "AAA" }); }
+        try { _ = ClipStack.Plan([Text(longText), Text(longText), Text(longText)], new PasteReplacement(true, "a", "AAA")); }
         catch (PasteReplacement.LimitExceededException) { rejected = true; }
         check(rejected, "paste replacement bounds the combined growth of a stack before joining");
         check(ClipStack.Join(["one", "two"]) == "one\r\ntwo" && ClipStack.Join(["line 1\nline 2", "two"]) == "line 1\nline 2\r\n\r\ntwo", "стопка: многострочные блоки разделяет пустая строка");

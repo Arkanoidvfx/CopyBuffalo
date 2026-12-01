@@ -2382,6 +2382,15 @@
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>Автозамена при копировании и вставке</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>Что заменить</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>На что заменить</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>Автозамена</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>Профиль {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>Удалить профиль</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>Убрать приложение</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>Приложение или окно</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>Замена</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>Добавить приложение</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>Профилей пока нет. Добавьте первый, чтобы менять текст при вставке.</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>Добавить профиль</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>После автозамены текст слишком длинный.</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>Найти и заменить</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>Найти и заменить (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>Движение</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>Очистить историю</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>Закреплённые списком</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>Выбрать из запущенных</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>Нет открытых окон</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>Остальные приложения</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>Своя замена для отдельных программ: выберите её из запущенных или впишите часть заголовка окна — так можно выделить сайт в браузере. Работает и при обычном Ctrl+V.</value></data>
 </root>

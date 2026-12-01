@@ -1171,6 +1171,7 @@
                             <RadioButton x:Name="LookSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE790;" Content="{local:Loc Key=S9022BA3739723A99}" Click="ShowLookSettings_Click" AutomationProperties.Name="{local:Loc Key=SFFB51957D4F9BB3A}"/>
                             <RadioButton x:Name="WindowSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE737;" Content="{local:Loc Key=S9521194DF6637753}" Click="ShowWindowSettings_Click" AutomationProperties.Name="{local:Loc Key=S9521194DF6637753}"/>
                             <RadioButton x:Name="EntriesSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE8FD;" Content="{local:Loc Key=S8A7DEA5194EB5DDF}" Click="ShowEntriesSettings_Click" AutomationProperties.Name="{local:Loc Key=S8A7DEA5194EB5DDF}"/>
+                            <RadioButton x:Name="ReplacementSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE8AC;" Content="{local:Loc Key=SEF09FBF29CA7ECC1}" Click="ShowReplacementSettings_Click" AutomationProperties.Name="{local:Loc Key=SEF09FBF29CA7ECC1}"/>
                             <RadioButton x:Name="StorageSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE81C;" Content="{local:Loc Key=S349065E9C4467894}" Click="ShowStorageSettings_Click" AutomationProperties.Name="{local:Loc Key=S4EBEB45A877CDD5E}"/>
                             <RadioButton x:Name="VfxSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE945;" Content="{local:Loc Key=S4A767F2AA26A9A0D}" Click="ShowVfxSettings_Click" AutomationProperties.Name="{local:Loc Key=SFD1E6F563F5BACAD}"/>
                         </StackPanel>
@@ -1298,18 +1299,47 @@
                                         <TextBlock x:Name="ZoomScaleValue" Style="{StaticResource SettingValue}" Text="780 × 360"/>
                                     </StackPanel>
                                 </local:SettingRow>
-                                <ToggleButton x:Name="PasteReplacementToggle" Style="{StaticResource SettingHead}" Checked="PasteReplacement_Changed" Unchecked="PasteReplacement_Changed" AutomationProperties.Name="{local:Loc Key=SEBD89AC17156AEF0}">
-                                    <local:SettingText Strong="True" Title="{local:Loc Key=SEBD89AC17156AEF0}" Hint="{local:Loc Key=S98A59F474450F99C}"/>
-                                </ToggleButton>
-                                <local:SettingRow Title="{local:Loc Key=S34663EE4FE51BC25}" IsEnabled="{Binding IsChecked, ElementName=PasteReplacementToggle}">
-                                    <TextBox x:Name="PasteReplacementFrom" Width="254" Style="{StaticResource FieldBox}" MaxLength="256" AutomationProperties.Name="{local:Loc Key=S34663EE4FE51BC25}" TextChanged="PasteReplacement_Changed"/>
-                                </local:SettingRow>
-                                <local:SettingRow Title="{local:Loc Key=S44FF00B55F82A825}" IsEnabled="{Binding IsChecked, ElementName=PasteReplacementToggle}">
-                                    <TextBox x:Name="PasteReplacementTo" Width="254" Style="{StaticResource FieldBox}" MaxLength="256" AutomationProperties.Name="{local:Loc Key=S44FF00B55F82A825}" TextChanged="PasteReplacement_Changed"/>
-                                </local:SettingRow>
                                 <ToggleButton x:Name="InlineEditHoldToggle" Style="{StaticResource SettingHead}" IsChecked="{Binding InlineEditOnHold, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" AutomationProperties.Name="{local:Loc Key=S775FA80A5F1D8D8D}">
                                     <local:SettingText Strong="True" Title="{local:Loc Key=S775FA80A5F1D8D8D}" Hint="{local:Loc Key=SA898B3F151B652B9}"/>
                                 </ToggleButton>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <ScrollViewer x:Name="ReplacementSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <StackPanel Margin="24,18,20,20">
+                                <TextBlock Text="{local:Loc Key=SEF09FBF29CA7ECC1}" Style="{StaticResource SettingsTitle}"/>
+                                <TextBlock Text="{local:Loc Key=S98A59F474450F99C}" Style="{StaticResource SettingsNote}"/>
+                                <TextBlock Text="{local:Loc Key=SB2C0810884F3EC72}" Style="{StaticResource SettingsNote}"/>
+                                <TextBlock x:Name="ReplacementEmpty" Text="{local:Loc Key=S97364ED86C791323}" Style="{StaticResource SettingsNote}" Margin="0,18,0,0"/>
+                                <StackPanel x:Name="ReplacementProfiles" Margin="0,18,0,0"/>
+                                <!-- Новый профиль: пунктирное место под следующую карточку, тот же радиус -->
+                                <Button x:Name="AddReplacementProfileButton" Height="44" Margin="0,0,0,4" Cursor="Hand" Click="AddReplacementProfile_Click"
+                                        Foreground="{DynamicResource TextSecondary}" FocusVisualStyle="{StaticResource FocusRing}"
+                                        AutomationProperties.Name="{local:Loc Key=S56E1BA97A28C16E0}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid x:Name="Root" Background="Transparent">
+                                                <Rectangle x:Name="Fill" RadiusX="7" RadiusY="7" Fill="{DynamicResource SubtleHover}" Opacity="0"/>
+                                                <Rectangle RadiusX="7" RadiusY="7" Stroke="{DynamicResource ControlStrongStroke}" StrokeThickness="1" StrokeDashArray="4 3"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{local:Loc Key=S56E1BA97A28C16E0}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Fill" Property="Opacity" Value="1"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Fill" Property="Fill" Value="{DynamicResource SubtlePressed}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="Root" Property="Opacity" Value="0.45"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                             </StackPanel>
                         </ScrollViewer>
                         <ScrollViewer x:Name="StorageSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">

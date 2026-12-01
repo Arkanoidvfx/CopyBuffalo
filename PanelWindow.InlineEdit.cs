@@ -155,7 +155,12 @@ partial class PanelWindow
     void InlineCopy_Click(object sender, RoutedEventArgs e)
     {
         if (_inlineItem is not { } item || InlineEditor.Text is not { Length: > 0 } draft) return;
-        try { _copyInlineText(PasteReplacementRule.For(item, textOverride: draft) ?? draft, item.IsSensitive); }
+        try
+        {
+            var replaced = PasteReplacementRule.For(item, textOverride: draft);
+            _copyInlineText(replaced ?? draft, item.IsSensitive);
+            if (replaced != null) CtrlVReplacement.Remember(draft, replaced); // Ctrl+V в другом приложении возьмёт свой вариант
+        }
         catch (PasteReplacement.LimitExceededException)
         {
             ShowInlineError(UiText.T("После автозамены текст слишком длинный."));

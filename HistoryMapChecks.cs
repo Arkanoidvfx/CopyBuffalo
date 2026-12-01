@@ -205,6 +205,28 @@ internal sealed partial class HistoryMapWindow
             check(System.Windows.Clipboard.GetText() == "ЯС42вн000839" && original.Text == "ЯС42-000839"
                 && replacementData?.GetDataPresent(DataFormats.Html, false) == false && replacementData.GetDataPresent(Paster.OwnFormat),
                 "paste replacement writes plain text and the history marker to the isolated clipboard");
+            Paster.CopyText("ЯС42зв0321312");
+            var mapHwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            var profiles = new PasteReplacement([new ReplacementProfile(true, "зв", "вн", [new(System.Diagnostics.Process.GetCurrentProcess().ProcessName, "ПП")])]);
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            string common = Clipboard.GetText();
+            CtrlVReplacement.Prepare(profiles, mapHwnd);
+            string own = Clipboard.GetText();
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            check(common == "ЯС42вн0321312" && own == "ЯС42ПП0321312" && Clipboard.GetText() == common && !CtrlVReplacement.Wanted(profiles, mapHwnd),
+                "Ctrl+V replacement rewrites the clipboard per app from the original text and leaves its own windows alone");
+            // Служба истории Windows меняет номер буфера без нового копирования: повторная запись того же содержимого.
+            CtrlVReplacement.Prepare(profiles, mapHwnd);
+            Paster.CopyText(Clipboard.GetText(), excludeFromHistory: true);
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            string afterDrift = Clipboard.GetText();
+            Paster.CopyText(afterDrift, excludeFromHistory: true);
+            CtrlVReplacement.Prepare(profiles, mapHwnd);
+            check(afterDrift == common && Clipboard.GetText() == own,
+                "Ctrl+V replacement keeps the original when the clipboard sequence moves without a new copy");
+            Paster.CopyText("nothing to replace");
+            CtrlVReplacement.Prepare(profiles, mapHwnd);
+            check(Clipboard.GetText() == "nothing to replace", "Ctrl+V replacement leaves unmatched clipboard text untouched");
             const string cleanText = "  first  line \r\n\tsecond 😀!";
             const string paddedText = cleanText + " \t\r\n\u00a0\u2003\n";
             var padded = new ClipItem { Text = paddedText, Html = "<b>padded</b> ", Rtf = @"{\rtf1 padded\par}" };
@@ -483,11 +505,11 @@ partial class PanelWindow
         {
             panel.Show();
             panel.OpenSettings();
-            panel.ShowSettingsPage(5); // поля автозамены на странице «Записи»
+            panel.ShowSettingsPage(6); // поля автозамены на своей вкладке
             panel.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             panel.PasteReplacementRule = new(true, "ЯС42-", "first-second");
-            panel.PasteReplacementTo.Focus();
-            panel.PasteReplacementTo.Select(6, 6);
+            panel.ReplacementBoxes[0].To.Focus();
+            panel.ReplacementBoxes[0].To.Select(6, 6);
             check(!panel.HandleSettingsHistoryHotkey(IntPtr.Zero) && panel.HandleSettingsHistoryHotkey(panel._hwnd)
                 && panel.SettingsFlyout.IsVisible && panel.SettingsHistoryPicker.IsVisible,
                 "settings history: Win+V opens a picker only from the settings window");
@@ -500,18 +522,18 @@ partial class PanelWindow
             LocalizationChecks.Save(panel.Root, 792, 600, Path.Combine(directory, "settings-history.png"));
             panel.SettingsHistoryCopy.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             check(System.Windows.Clipboard.GetText() == source && store.Items.Count == 3 && externalPastes == 0
-                && panel.PasteReplacementTo.Text == "first-second" && !panel.PickingSettingsHistory,
+                && panel.ReplacementBoxes[0].To.Text == "first-second" && !panel.PickingSettingsHistory,
                 "settings history: copying uses the original text without external paste or a duplicate");
-            check(panel.PasteReplacementTo.IsKeyboardFocused && panel.PasteReplacementTo.SelectionStart == 6 && panel.PasteReplacementTo.SelectionLength == 6,
+            check(panel.ReplacementBoxes[0].To.IsKeyboardFocused && panel.ReplacementBoxes[0].To.SelectionStart == 6 && panel.ReplacementBoxes[0].To.SelectionLength == 6,
                 "settings history: focus and selection return to the same field");
-            System.Windows.Input.ApplicationCommands.Paste.Execute(null, panel.PasteReplacementTo);
-            check(panel.PasteReplacementTo.Text == "first-" + source && panel.PasteReplacementFrom.Text == "ЯС42-",
+            System.Windows.Input.ApplicationCommands.Paste.Execute(null, panel.ReplacementBoxes[0].To);
+            check(panel.ReplacementBoxes[0].To.Text == "first-" + source && panel.ReplacementBoxes[0].From.Text == "ЯС42-",
                 "settings history: Ctrl+V changes only the selected range in the original field");
-            panel.PasteReplacementFrom.Focus();
-            panel.PasteReplacementFrom.Select(1, 2);
+            panel.ReplacementBoxes[0].From.Focus();
+            panel.ReplacementBoxes[0].From.Select(1, 2);
             bool cancelled = panel.HandleSettingsHistoryHotkey(panel._hwnd) && panel.HandleSettingsHistoryHotkey(panel._hwnd);
-            check(cancelled && !panel.PickingSettingsHistory && panel.PasteReplacementFrom.IsKeyboardFocused
-                && panel.PasteReplacementFrom.SelectionStart == 1 && panel.PasteReplacementFrom.SelectionLength == 2
+            check(cancelled && !panel.PickingSettingsHistory && panel.ReplacementBoxes[0].From.IsKeyboardFocused
+                && panel.ReplacementBoxes[0].From.SelectionStart == 1 && panel.ReplacementBoxes[0].From.SelectionLength == 2
                 && System.Windows.Clipboard.GetText() == source, "settings history: pressing Win+V again returns to the field without copying");
         }
         finally { panel.Close(); }

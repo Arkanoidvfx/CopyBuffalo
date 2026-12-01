@@ -11,12 +11,16 @@ namespace ArkCopyBuffer;
 /// Start: если система увидит «Win down → Win up» без других клавиш между ними, откроется меню Пуск
 /// (V мы проглотили). Поэтому отпускание Win после Win+V придерживаем и сами шлём «маска → Win up».
 /// Слать маску сразу при V нельзя: Win up может уже стоять в очереди ввода и уйдёт раньше маски.
+///
+/// Ctrl+V: если ctrlVWanted согласен, V придерживается, ctrlV готовит буфер и сам шлёт V дальше.
 /// </summary>
 sealed class WinVHook : IDisposable
 {
     const uint WM_SEND_MASK_WINUP = WM_APP + 1;
 
     readonly Action<IntPtr> _triggered; // аргумент — окно, которое было активно в момент нажатия
+    readonly Func<IntPtr, bool>? _ctrlVWanted;
+    readonly Action<IntPtr>? _ctrlV;
     readonly LowLevelKeyboardProc _proc; // держим ссылку, иначе GC соберёт делегат
     readonly Thread _thread;
     readonly ManualResetEventSlim _ready = new();
@@ -26,9 +30,11 @@ sealed class WinVHook : IDisposable
     bool _winHeld;     // Win зажат (для отличия нового нажатия от автоповтора)
     bool _comboUsed;   // за это нажатие Win был Win+V → отпускание Win надо замаскировать
 
-    public WinVHook(Action<IntPtr> triggered)
+    public WinVHook(Action<IntPtr> triggered, Func<IntPtr, bool>? ctrlVWanted = null, Action<IntPtr>? ctrlV = null)
     {
         _triggered = triggered;
+        _ctrlVWanted = ctrlVWanted;
+        _ctrlV = ctrlV;
         _proc = HookProc;
         _thread = new Thread(Run) { IsBackground = true, Name = "WinVHook" };
         _thread.Start();
@@ -92,6 +98,18 @@ sealed class WinVHook : IDisposable
                     var foreground = GetForegroundWindow();
                     ThreadPool.QueueUserWorkItem(_ => _triggered(foreground));
                     return 1;
+                }
+
+                if (down && _ctrlV != null && IsDown(VK_CONTROL)
+                    && !IsDown(VK_MENU) && !IsDown(VK_SHIFT) && !IsDown(VK_LWIN) && !IsDown(VK_RWIN))
+                {
+                    var foreground = GetForegroundWindow();
+                    if (_ctrlVWanted?.Invoke(foreground) == true)
+                    {
+                        _vSwallowed = true;
+                        ThreadPool.QueueUserWorkItem(_ => _ctrlV(foreground));
+                        return 1;
+                    }
                 }
             }
         }

@@ -2382,6 +2382,15 @@ Details: {1}</value>
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>Replace text on copy and paste</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>Find</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>Replace with</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>Text replacement</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>Profile {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>Delete profile</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>Remove app</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>App or window</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>Replacement</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>Add app</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>No profiles yet. Add one to change text when pasting.</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>Add profile</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>The replacement makes the text too long.</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>Find and replace</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>Find and replace (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@ Details: {1}</value>
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>Movement</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>Clear history</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>Show pinned items as a list</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>Pick a running app</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>No open windows</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>All other apps</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>Give specific programs their own replacement: pick one from the running apps or type part of a window title — that way a single website in the browser can get its own. Works with a plain Ctrl+V too.</value></data>
 </root>

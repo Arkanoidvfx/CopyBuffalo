@@ -2382,6 +2382,15 @@
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>複製同貼上嗰陣取代文字</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>搵邊段文字</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>換成</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>自動取代</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>設定檔 {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>刪除設定檔</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>移除應用程式</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>應用程式或視窗</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>取代為</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>加入應用程式</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>仲未有設定檔。加入一個就可以喺貼上時取代文字。</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>加入設定檔</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>換完之後段文字太長。</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>搜尋同取代</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>搜尋同取代 (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>郁動</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>清除歷史記錄</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>以清單顯示釘選項目</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>從執行中的應用程式選擇</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>沒有開啟的視窗</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>其他所有應用程式</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>為特定程式設定個別的替換：從執行中的應用程式選擇，或輸入視窗標題的一部分——這樣也能單獨指定瀏覽器中的某個網站。一般的 Ctrl+V 同樣適用。</value></data>
 </root>

@@ -2382,6 +2382,15 @@
 <data name="SEBD89AC17156AEF0" xml:space="preserve"><value>कॉपी और पेस्ट करते समय पाठ बदलें</value></data>
 <data name="S34663EE4FE51BC25" xml:space="preserve"><value>खोजें</value></data>
 <data name="S44FF00B55F82A825" xml:space="preserve"><value>इससे बदलें</value></data>
+<data name="SEF09FBF29CA7ECC1" xml:space="preserve"><value>स्वतः बदलाव</value></data>
+<data name="SA82F7D4515D4301A" xml:space="preserve"><value>प्रोफ़ाइल {0}</value></data>
+<data name="S2DC5CC03535B33B3" xml:space="preserve"><value>प्रोफ़ाइल हटाएँ</value></data>
+<data name="SB6C19AE68152F095" xml:space="preserve"><value>ऐप हटाएँ</value></data>
+<data name="SE0F0114BA1C50F11" xml:space="preserve"><value>ऐप या विंडो</value></data>
+<data name="S9B99400938EEDF7C" xml:space="preserve"><value>बदलाव</value></data>
+<data name="SDEAFEF9756EF5293" xml:space="preserve"><value>ऐप जोड़ें</value></data>
+<data name="S97364ED86C791323" xml:space="preserve"><value>अभी कोई प्रोफ़ाइल नहीं है। पेस्ट करते समय पाठ बदलने के लिए एक जोड़ें।</value></data>
+<data name="S56E1BA97A28C16E0" xml:space="preserve"><value>प्रोफ़ाइल जोड़ें</value></data>
 <data name="S48CE590DDA208A8D" xml:space="preserve"><value>बदलने के बाद पाठ बहुत लंबा है।</value></data>
 <data name="S5F08BADFBF2FFBCF" xml:space="preserve"><value>खोजें और बदलें</value></data>
 <data name="S33993EE16CA361BD" xml:space="preserve"><value>खोजें और बदलें (Ctrl+H)</value></data>
@@ -2431,4 +2440,8 @@
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>हलचल</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>इतिहास साफ़ करें</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>पिन किए गए आइटम सूची में दिखाएँ</value><comment>Закреплённые списком</comment></data>
+<data name="S1DE36CE3BFFCB7CE" xml:space="preserve"><value>चल रहे ऐप में से चुनें</value></data>
+<data name="S36C4BB15439FEF65" xml:space="preserve"><value>कोई खुली विंडो नहीं</value></data>
+<data name="S7468240EF2A9AE2A" xml:space="preserve"><value>बाकी सभी ऐप</value></data>
+<data name="SB2C0810884F3EC72" xml:space="preserve"><value>अलग-अलग प्रोग्राम के लिए अपना बदलाव: चल रहे ऐप में से चुनें या विंडो शीर्षक का हिस्सा लिखें — ऐसे ब्राउज़र की किसी एक साइट को भी चुना जा सकता है। सामान्य Ctrl+V पर भी काम करता है।</value></data>
 </root>

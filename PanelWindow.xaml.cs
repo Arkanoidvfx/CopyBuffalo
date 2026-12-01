@@ -1384,10 +1384,11 @@ partial class PanelWindow : Window
     void ShowLookSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(3);
     void ShowWindowSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(4);
     void ShowEntriesSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(5);
+    void ShowReplacementSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(6);
     void ShowSettingsPage(int page)
     {
-        ScrollViewer[] views = [GeneralSettingsView, StorageSettingsView, VfxSettingsView, LookSettingsView, WindowSettingsView, EntriesSettingsView];
-        RadioButton[] tabs = [GeneralSettingsTab, StorageSettingsTab, VfxSettingsTab, LookSettingsTab, WindowSettingsTab, EntriesSettingsTab];
+        ScrollViewer[] views = [GeneralSettingsView, StorageSettingsView, VfxSettingsView, LookSettingsView, WindowSettingsView, EntriesSettingsView, ReplacementSettingsView];
+        RadioButton[] tabs = [GeneralSettingsTab, StorageSettingsTab, VfxSettingsTab, LookSettingsTab, WindowSettingsTab, EntriesSettingsTab, ReplacementSettingsTab];
         bool changed = views[page].Visibility != Visibility.Visible;
         for (int i = 0; i < views.Length; i++) views[i].Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
         tabs[page].IsChecked = true;

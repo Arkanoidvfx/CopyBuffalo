@@ -38,7 +38,7 @@ public partial class App : Application
     int _pasteVersion;
     CancellationTokenSource? _archiveCancel;
     readonly CancellationTokenSource _audioCancel = new();
-    PasteReplacement _pasteReplacement = new();
+    volatile PasteReplacement _pasteReplacement = new(); // читает и поток хука Ctrl+V
     bool _started;
 
     public static bool IsDarkTheme { get; private set; }
@@ -192,17 +192,19 @@ public partial class App : Application
         _panel.StackPasteRequested += OnStackPasteRequested;
         using (var key = Registry.CurrentUser.OpenSubKey(SettingsKey))
         {
-            _panel.PasteReplacementRule = new(key?.GetValue("PasteReplacementEnabled") is 1,
-                key?.GetValue("PasteReplacementFrom") as string ?? "", key?.GetValue("PasteReplacementTo") as string ?? "");
+            // До профилей было одно правило в трёх значениях — переносим его первым профилем.
+            string from = key?.GetValue("PasteReplacementFrom") as string ?? "";
+            _panel.PasteReplacementRule = key?.GetValue("PasteReplacementProfiles") is string json ? PasteReplacement.FromJson(json)
+                : from.Length > 0 ? new(key?.GetValue("PasteReplacementEnabled") is 1, from, key?.GetValue("PasteReplacementTo") as string ?? "")
+                : new();
             _pasteReplacement = _panel.PasteReplacementRule;
         }
         _panel.PasteReplacementChanged += rule =>
         {
             _pasteReplacement = rule;
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
-            key.SetValue("PasteReplacementEnabled", rule.Enabled ? 1 : 0, RegistryValueKind.DWord);
-            key.SetValue("PasteReplacementFrom", rule.From, RegistryValueKind.String);
-            key.SetValue("PasteReplacementTo", rule.To, RegistryValueKind.String);
+            key.SetValue("PasteReplacementProfiles", rule.ToJson(), RegistryValueKind.String);
+            foreach (var old in new[] { "PasteReplacementEnabled", "PasteReplacementFrom", "PasteReplacementTo" }) key.DeleteValue(old, false);
         };
         _panel.QuotedPasteRequested += OnQuotedPasteRequested;
         _panel.ExternalForeground += foreground => _target = foreground;
@@ -352,7 +354,7 @@ public partial class App : Application
             {
                 long pressed = System.Diagnostics.Stopwatch.GetTimestamp();
                 Dispatcher.BeginInvoke(() => Toggle(foreground, pressed));
-            });
+            }, foreground => CtrlVReplacement.Wanted(_pasteReplacement, foreground), OnCtrlV);
         }
         catch (Exception ex)
         {
@@ -438,6 +440,18 @@ public partial class App : Application
 
     void OnPasteRequested(ClipItem item, bool plainText) => OnPasteRequested(item, plainText, null);
 
+    /// <summary>Хук придержал Ctrl+V: подменяем буфер на вариант для этого окна и в любом случае отдаём V дальше.</summary>
+    void OnCtrlV(IntPtr foreground) => Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+    {
+        try { CtrlVReplacement.Prepare(_pasteReplacement, foreground); }
+        catch (Exception ex) { Log(ex); } // буфер занят или текст вырос сверх лимита — вставится как есть
+        finally
+        {
+            if (Native.IsDown(Native.VK_CONTROL)) Native.SendKeys((Native.VK_V, true), (Native.VK_V, false));
+            else Native.SendKeys((Native.VK_CONTROL, true), (Native.VK_V, true), (Native.VK_V, false), (Native.VK_CONTROL, false));
+        }
+    });
+
     /// <summary>Ctrl+клик: запись в кавычках. В историю новая запись не попадает, пароль остаётся помеченным.</summary>
     async void OnQuotedPasteRequested(ClipItem item)
     {
@@ -446,7 +460,12 @@ public partial class App : Application
         bool Current() => version == _pasteVersion;
         _panel.HideAfterUse();
         var target = _target;
-        try { Paster.CopyText(Paster.Quoted(_pasteReplacement.For(item) ?? item.Text), excludeFromHistory: true, sensitive: item.IsSensitive); }
+        try
+        {
+            var replaced = _pasteReplacement.Into(target).For(item);
+            Paster.CopyText(Paster.Quoted(replaced ?? item.Text), excludeFromHistory: true, sensitive: item.IsSensitive);
+            if (replaced != null) CtrlVReplacement.Remember(Paster.Quoted(item.Text), Paster.Quoted(replaced));
+        }
         catch (PasteReplacement.LimitExceededException)
         {
             Notify(InfoKind.Caution, UiText.T("После автозамены текст слишком длинный."), "");
@@ -475,7 +494,7 @@ public partial class App : Application
         try
         {
             bool first = true;
-            foreach (var step in ClipStack.Plan(items, _pasteReplacement))
+            foreach (var step in ClipStack.Plan(items, _pasteReplacement.Into(target)))
             {
                 if (!first) await Task.Delay(ClipStack.PasteGapMs);
                 first = false;
@@ -521,7 +540,12 @@ public partial class App : Application
             var target = _target;
             try
             {
-                if (batch == null) await Paster.SetClipboardAsync(item, plainText, _store.ImagesDir, Current, _pasteReplacement.For(item));
+                if (batch == null)
+                {
+                    var replaced = _pasteReplacement.Into(target).For(item);
+                    await Paster.SetClipboardAsync(item, plainText, _store.ImagesDir, Current, replaced);
+                    if (replaced != null && Current()) CtrlVReplacement.Remember(item.Text, replaced);
+                }
                 else
                 {
                     await Paster.SetImageSeriesClipboardAsync(batch, _store.ImagesDir, Current);
