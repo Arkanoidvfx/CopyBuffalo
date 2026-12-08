@@ -1042,13 +1042,14 @@ public partial class App : Application
 
     static System.Drawing.Icon? _trayIcon;
 
-    /// <summary>Оранжевая иконка буфера с возвратной стрелкой.</summary>
+    /// <summary>Значок CopyBuffalo из Assets/App.ico: бизон из стопки копий с глазом.</summary>
     static System.Drawing.Icon CreateTrayIcon()
     {
         if (_trayIcon != null) return _trayIcon;
         using var stream = typeof(App).Assembly.GetManifestResourceStream("ArkCopyBuffer.Assets.App.ico")
             ?? throw new InvalidOperationException("Embedded app icon missing");
-        return _trayIcon = new System.Drawing.Icon(stream);
+        // Свой кадр 16/20/24 из .ico: без размера берётся 32 и трей его ужимает в кашу.
+        return _trayIcon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize);
     }
 
     /// <summary>Галочка — только если в автозапуске именно этот EXE: после переноса файла там остаётся старый путь.</summary>
