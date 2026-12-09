@@ -109,7 +109,7 @@ static class AppIcons
             string folder = Environment.GetFolderPath(menu);
             if (!Directory.Exists(folder)) continue;
             var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MaxRecursionDepth = 4 };
-            if (Directory.EnumerateFiles(folder, "*.lnk", options).FirstOrDefault(f => string.Equals(Path.GetFileNameWithoutExtension(f).Replace(" ", ""), app, StringComparison.OrdinalIgnoreCase)) is { } shortcut)
+            if (Directory.EnumerateFiles(folder, "*.lnk", options).FirstOrDefault(f => string.Equals(Path.GetFileNameWithoutExtension(f).Replace(" ", ""), app.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)) is { } shortcut)
                 return shortcut;
         }
         return null;
@@ -155,13 +155,27 @@ static class AppIcons
     }
 
     /// <summary>chrome → Chrome; у имён со своими заглавными ничего не меняем.</summary>
-    internal static string Title(string app) =>
-        MomentPlayerInstalled && app.Equals("mpv", StringComparison.OrdinalIgnoreCase) ? "Moment Player"
-        : app.Length > 0 && app.All(c => !char.IsUpper(c)) ? char.ToUpperInvariant(app[0]) + app[1..] : app;
+    internal static string Title(string app) => app.Length > 0 && app.All(c => !char.IsUpper(c)) ? char.ToUpperInvariant(app[0]) + app[1..] : app;
 
-    // Окно Moment Player — процесс mpv.exe; его метаданные тоже «mpv». shortcut: голый mpv рядом с установленным плеером тоже назовётся Moment Player — различать по пути процесса, если это кому-то помешает.
-    static readonly bool MomentPlayerInstalled = File.Exists(Path.Combine(
+    internal const string MomentPlayer = "Moment Player";
+
+    internal static readonly bool MomentPlayerInstalled = File.Exists(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MomentSuite.MomentPlayer", "current", "MomentPlayer.exe"));
+
+    /// <summary>Имя приложения для истории и автозамены: окно Moment Player — процесс mpv.exe, его зовём по плееру; остальные — по процессу.</summary>
+    internal static string Name(string process, string? path) =>
+        process.Equals("mpv", StringComparison.OrdinalIgnoreCase) && path != null && IsMomentPlayer(path) ? MomentPlayer : process;
+
+    // Сборки с 2026-12-09 пишут в mpv.exe ProductName «Moment Player»; у старых рядом лежит MomentPlayer.exe. Обычный mpv остаётся «mpv».
+    static bool IsMomentPlayer(string mpvPath)
+    {
+        try
+        {
+            return File.Exists(Path.Combine(Path.GetDirectoryName(mpvPath) ?? "", "MomentPlayer.exe"))
+                || File.Exists(mpvPath) && FileVersionInfo.GetVersionInfo(mpvPath).ProductName == MomentPlayer;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+    }
 
     internal static void SelfTest(string directory, Action<bool, string> check)
     {
@@ -177,6 +191,12 @@ static class AppIcons
         check(soft is { IsFrozen: true, PixelWidth: Size } && blurred[(Size / 2 * Size + Size / 2) * 4 + 3] > 200 && blurred[(Size / 2 * Size + 10) * 4 + 3] is > 0 and < 128 && blurred[3] == 0,
             "значки: знак за записями размыт и не обрезан");
         check(Title("chrome") == "Chrome" && Title("ShareX") == "ShareX" && Title("") == "", "значки: имя программы с заглавной");
+        string player = Path.Combine(directory, "moment-name", "player"), plain = Path.Combine(directory, "moment-name", "plain");
+        Directory.CreateDirectory(player); Directory.CreateDirectory(plain);
+        File.WriteAllBytes(Path.Combine(player, "MomentPlayer.exe"), []);
+        check(Name("mpv", Path.Combine(player, "mpv.exe")) == MomentPlayer && Name("mpv", Path.Combine(plain, "mpv.exe")) == "mpv"
+            && Name("mpv", null) == "mpv" && Name("chrome", Path.Combine(player, "chrome.exe")) == "chrome",
+            "значки: mpv из Moment Player зовётся по плееру, обычный mpv — mpv");
         string? was = Folder;
         try
         {

@@ -438,6 +438,8 @@ public sealed class HistoryStore
     {
         public List<ClipItem> Items { get; set; } = [];
         public List<PinnedGroup> Groups { get; set; } = [];
+        /// <summary>Записи окна Moment Player уже зовутся по плееру, а не «mpv» (файлы до 0.2.16 — нет).</summary>
+        public bool MomentNamed { get; set; }
     }
     static readonly byte[] Entropy = "ArkCopyBuffer.v1"u8.ToArray();
     /// <summary>По умолчанию кириллица и &lt;&gt;&amp; из HTML уходят в \uXXXX — файл в 2–3 раза больше. JSON не попадает в HTML, экранировать незачем.</summary>
@@ -730,7 +732,7 @@ public sealed class HistoryStore
     /// </summary>
     public Task SaveAsync()
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(new HistoryFile { Items = Items.ToList(), Groups = Groups }, JsonOptions);
+        var json = JsonSerializer.SerializeToUtf8Bytes(new HistoryFile { Items = Items.ToList(), Groups = Groups, MomentNamed = true }, JsonOptions);
         return _writing = _writing.ContinueWith(_ => Write(json), TaskScheduler.Default);
     }
 
@@ -774,6 +776,9 @@ public sealed class HistoryStore
                 var list = file.Items ?? [];
                 foreach (var i in list.OrderByDescending(i => i.OrderAt)) { i.ImageDir = ImagesDir; Items.Add(i); }
                 foreach (var i in Items.Where(i => i.PinnedGroupId != null && Groups.All(g => g.Id != i.PinnedGroupId))) i.PinnedGroupId = null;
+                // Раньше окно Moment Player записывалось как «mpv» (его процесс); путь тогда не сохраняли, поэтому при установленном плеере «mpv» — он.
+                if (!file.MomentNamed && AppIcons.MomentPlayerInstalled)
+                    foreach (var i in Items.Where(i => string.Equals(i.SourceApp, "mpv", StringComparison.OrdinalIgnoreCase))) i.SourceApp = AppIcons.MomentPlayer;
                 if (legacy)
                 {
                     int order = 0;

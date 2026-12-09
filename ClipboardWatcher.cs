@@ -202,8 +202,10 @@ sealed class ClipboardWatcher : IDisposable
         try
         {
             using var process = System.Diagnostics.Process.GetProcessById((int)pid);
-            AppIcons.Learn(process.ProcessName, Native.ProcessPath(pid));
-            return process.ProcessName;
+            var path = Native.ProcessPath(pid);
+            var app = AppIcons.Name(process.ProcessName, path);
+            AppIcons.Learn(app, path);
+            return app;
         }
         catch { return null; } // владелец буфера успел закрыться
     }

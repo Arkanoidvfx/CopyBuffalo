@@ -32,7 +32,7 @@ sealed record PasteTarget(string Process, string Title)
             int length = GetWindowText(hwnd, title, title.Length);
             if (length <= 0) return true;
             Native.GetWindowThreadProcessId(hwnd, out var pid);
-            if (!names.TryGetValue(pid, out var name)) names[pid] = name = Native.ProcessPath(pid) is { } path ? Path.GetFileNameWithoutExtension(path) : null;
+            if (!names.TryGetValue(pid, out var name)) names[pid] = name = Native.ProcessPath(pid) is { } path ? AppIcons.Name(Path.GetFileNameWithoutExtension(path), path) : null;
             if (name != null && !name.Equals(self, StringComparison.OrdinalIgnoreCase)) apps.TryAdd(name, new string(title, 0, length));
             return true;
         }, IntPtr.Zero);
@@ -44,7 +44,7 @@ sealed record PasteTarget(string Process, string Title)
         if (hwnd == IntPtr.Zero) return null;
         Native.GetWindowThreadProcessId(hwnd, out var pid);
         string process;
-        try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); process = p.ProcessName; }
+        try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); process = AppIcons.Name(p.ProcessName, Native.ProcessPath(pid)); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { process = ""; }
         var title = new char[512];
         return new(process, new string(title, 0, Math.Max(0, GetWindowText(hwnd, title, title.Length))));
