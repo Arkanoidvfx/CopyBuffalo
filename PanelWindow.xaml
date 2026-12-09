@@ -753,15 +753,17 @@
                 Background="{DynamicResource MenuSurface}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Panel.ZIndex="1"
                 KeyboardNavigation.TabNavigation="Cycle" LostKeyboardFocus="InlineEditor_LostFocus">
             <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <TextBox x:Name="InlineEditor" Background="Transparent" BorderThickness="0" Padding="9,6,6,6"
                          Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}"
                          SelectionBrush="{DynamicResource Accent}" AcceptsReturn="True" TextWrapping="Wrap"
                          VerticalContentAlignment="Center" TextBlock.LineHeight="20" TextBlock.LineStackingStrategy="BlockLineHeight"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.Name="{local:Loc Key=S5C51EDD2D64E5120}"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,4,4,4" VerticalAlignment="Top">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,4,4" HorizontalAlignment="Right">
+                    <Button x:Name="InlineCancel" Content="{local:Loc Key=S8FBE9B75CBDFBFA6}" Click="InlineCancel_Click"
+                            Style="{StaticResource StandardButton}" Height="28" FontSize="12" Padding="8,0" Margin="0,0,4,0"
+                            ToolTip="Esc"/>
                     <Button x:Name="InlineCopy" Content="{local:Loc Key=S1ECDDF40BFEB28AB}" Click="InlineCopy_Click"
                             Height="28" FontSize="12" Padding="8,0" Margin="0,0,4,0">
                         <Button.Style>
@@ -776,9 +778,9 @@
                         </Button.Style>
                     </Button>
                     <Button x:Name="InlineSave" Content="{local:Loc Key=SB4D30CAE52894CF0}" Click="InlineSave_Click"
-                            Style="{StaticResource AccentButton}" Height="28" FontSize="12" Padding="8,0"/>
+                            Style="{StaticResource AccentButton}" Height="28" FontSize="12" Padding="8,0" ToolTip="Ctrl+Enter"/>
                 </StackPanel>
-                <TextBlock x:Name="InlineError" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed" Margin="9,0,8,5"
+                <TextBlock x:Name="InlineError" Grid.Row="1" Visibility="Collapsed" Margin="9,0,8,5"
                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CriticalText}"
                            AutomationProperties.LiveSetting="Polite"/>
             </Grid>

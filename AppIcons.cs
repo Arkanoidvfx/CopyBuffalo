@@ -155,7 +155,13 @@ static class AppIcons
     }
 
     /// <summary>chrome → Chrome; у имён со своими заглавными ничего не меняем.</summary>
-    internal static string Title(string app) => app.Length > 0 && app.All(c => !char.IsUpper(c)) ? char.ToUpperInvariant(app[0]) + app[1..] : app;
+    internal static string Title(string app) =>
+        MomentPlayerInstalled && app.Equals("mpv", StringComparison.OrdinalIgnoreCase) ? "Moment Player"
+        : app.Length > 0 && app.All(c => !char.IsUpper(c)) ? char.ToUpperInvariant(app[0]) + app[1..] : app;
+
+    // Окно Moment Player — процесс mpv.exe; его метаданные тоже «mpv». shortcut: голый mpv рядом с установленным плеером тоже назовётся Moment Player — различать по пути процесса, если это кому-то помешает.
+    static readonly bool MomentPlayerInstalled = File.Exists(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MomentSuite.MomentPlayer", "current", "MomentPlayer.exe"));
 
     internal static void SelfTest(string directory, Action<bool, string> check)
     {

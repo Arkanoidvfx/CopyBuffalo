@@ -145,6 +145,8 @@ partial class PanelWindow
 
     void InlineSave_Click(object sender, RoutedEventArgs e) => EndInlineEdit(save: true);
 
+    void InlineCancel_Click(object sender, RoutedEventArgs e) => EndInlineEdit(save: false);
+
     void ShowInlineError(string message)
     {
         InlineError.Text = message;
@@ -235,8 +237,9 @@ partial class PanelWindow
             check(item.Text == "arcade\nsecond line" && panel._inlineItem == null && panel.InlineEdit.Visibility == Visibility.Collapsed
                 && panel.InlineEditor.Text.Length == 0, "быстрая правка: кнопка сохраняет новую строку, закрывает и очищает поле");
             EnterDraft("dropped");
-            panel.EndInlineEdit(save: false);
-            check(item.Text == "arcade\nsecond line", "быстрая правка: Esc не меняет запись");
+            panel.InlineCancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(item.Text == "arcade\nsecond line" && panel._inlineItem == null && panel.InlineEditor.Text.Length == 0,
+                "быстрая правка: «Отмена» закрывает поле и не меняет запись");
             EnterDraft("");
             panel.InlineSave.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(item.Text == "arcade\nsecond line", "быстрая правка: пустое поле не стирает запись");
