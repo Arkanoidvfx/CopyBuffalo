@@ -15,7 +15,10 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     float2 from = uv * Size - Inset - Grab * panel;                // DIP from the grabbed point
     float2 p = saturate((uv * Size - Inset) / panel);
     float2 side = lerp(1 - p, p, SideTo) * Flare;                  // grows towards the dragged side, zero at the opposite one
-    float2 source = from / (1 - dot(Tilt, from)) / (1 + side.yx);  // a right side opens along y, a bottom side along x
+    float2 a = -Grab * panel * Tilt, b = (1 - Grab) * panel * Tilt;
+    float keep = (1 + dot(min(a, b), 1)) * (1 + dot(max(a, b), 1));  // the plate keeps its size along the tilt, not only at the grabbed point
+    float2 f = from / keep;
+    float2 source = f / (1 - dot(Tilt, f)) / (1 + side.yx);        // a right side opens along y, a bottom side along x
     float4 color = tex2D(Input, ((source + Grab * panel) + Inset) / Size);
     float band = saturate(1 - abs(p.x + p.y * 0.35 - 0.67 - (Tilt.x + Tilt.y) * 5000) * 2.6);
     color.rgb += band * band * Sheen * color.a;

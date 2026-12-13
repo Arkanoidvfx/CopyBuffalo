@@ -1,4 +1,7 @@
 using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -18,6 +21,14 @@ static class StabilityChecks
         File.WriteAllText(first, "MODIFIED");
         var second = Paster.PrepareFiles(store.Items[0], store.ImagesDir).paths[0];
         check(first != second && File.ReadAllBytes(second).SequenceEqual(bytes), "stability: repeated paste uses original bytes after same-size external edit");
+        string pasteRoot = Directory.GetParent(Path.GetDirectoryName(first)!)!.FullName;
+        var existingPasteDirs = Directory.GetDirectories(pasteRoot).ToHashSet();
+        var damagedBundle = new ClipItem { ImageHash = hash, MediaKind = "files", FileCount = 2 };
+        bool pasteFailed = false;
+        try { Paster.PrepareFiles(damagedBundle, store.ImagesDir); }
+        catch (InvalidDataException) { pasteFailed = true; }
+        check(pasteFailed && existingPasteDirs.SetEquals(Directory.GetDirectories(pasteRoot)),
+            "stability: preparing a damaged bundle rolls back its paste staging directory");
         var other = Path.Combine(root, "other.txt"); File.WriteAllText(other, "OTHER");
         var bundle = FileBundle.Pack([second, other], 1000000, 2);
         var extracted = FileBundle.Extract(bundle, Path.Combine(root, "bundle"), 2);
@@ -49,5 +60,77 @@ static class StabilityChecks
         check(ImageFiles.ReadFull(images.ImagesDir, a.hash).Length > 0, "stability: recaptured record retains its payload after deferred deletion");
         using (images.PreserveBlobFiles()) images.Remove(images.Items[0]);
         check(!File.Exists(Path.Combine(images.ImagesDir, a.hash + ".dat")), "stability: genuinely deleted payload is cleaned after writers finish");
+
+        var attachments = new HistoryStore(Path.Combine(root, "attachments", "history.dat"));
+        var now = DateTime.UtcNow;
+        Parallel.For(0, 8, _ => ImageFiles.WriteMedia(attachments.ImagesDir, hash, bytes, null));
+        check(ImageFiles.ReadFull(attachments.ImagesDir, hash).SequenceEqual(bytes)
+            && !Directory.EnumerateFiles(attachments.ImagesDir, "*.tmp").Any(), "stability: concurrent writers commit one complete encrypted payload");
+        attachments.AddMedia(hash, "text", "first.txt", bytes.Length, false, now);
+        attachments.AddMedia(hash, "text", "second.txt", bytes.Length, false, now.AddSeconds(1));
+        attachments.AddMedia(hash, "text", "second.txt", bytes.Length, false, now.AddSeconds(2));
+        attachments.Save();
+        attachments.Load(now.AddSeconds(3));
+        check(attachments.Items.Select(i => i.FileName).SequenceEqual(["second.txt", "first.txt"]),
+            "stability: identical bytes retain distinct filenames across save and load");
+        attachments.Remove(attachments.Items[0]);
+        check(ImageFiles.ReadFull(attachments.ImagesDir, hash).SequenceEqual(bytes),
+            "stability: deleting one attachment keeps the shared payload for the other filename");
+        attachments.Remove(attachments.Items[0]);
+        check(!File.Exists(Path.Combine(attachments.ImagesDir, hash + ".dat")), "stability: deleting the final attachment removes its payload");
+
+        attachments.Storage = new StorageSettings(MediaDays: 7);
+        attachments.Add("older text", null, null, now.AddDays(-2));
+        attachments.AddMedia(hash, "text", "expired.txt", bytes.Length, false, now.AddHours(-25));
+        attachments.Add("recent text", null, null, now);
+        attachments.ApplyStorage(new StorageSettings(HistoryCount: 2), now);
+        check(attachments.Items.Select(i => i.Text).SequenceEqual(["recent text", "older text"]),
+            "stability: expired media consumes no retention slot when reducing the history limit");
+
+        var invalidIndex = new HistoryStore(Path.Combine(root, "invalid-index", "history.dat"));
+        ImageFiles.WriteMedia(invalidIndex.ImagesDir, hash, bytes, null);
+        var indexPath = Path.Combine(root, "invalid-index", "history.dat");
+        File.WriteAllBytes(indexPath, ProtectedData.Protect("{}"u8.ToArray(), "ArkCopyBuffer.v1"u8.ToArray(), DataProtectionScope.CurrentUser));
+        invalidIndex.Load(now);
+        var invalidBackup = Directory.GetDirectories(Path.GetDirectoryName(indexPath)!, "history.corrupt-*.dat.images").Single();
+        check(ImageFiles.ReadFull(invalidBackup, hash).SequenceEqual(bytes),
+            "stability: an index missing its item list quarantines the original attachments");
+
+        var sharedId = Guid.NewGuid();
+        object[] legacyEntries = [
+            new { Id = sharedId, Text = "newer", LastUsedAt = now },
+            new { Id = sharedId, Text = "duplicate id", LastUsedAt = now.AddSeconds(-1) },
+            new { Text = "missing id", LastUsedAt = now.AddSeconds(-2) }
+        ];
+        File.WriteAllBytes(indexPath, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(legacyEntries),
+            "ArkCopyBuffer.v1"u8.ToArray(), DataProtectionScope.CurrentUser));
+        invalidIndex.Load(now);
+        var repaired = invalidIndex.Items.Select(i => i.Id).ToArray();
+        invalidIndex.Load(now);
+        check(repaired.Length == 3 && repaired[0] == sharedId && !repaired.Contains(Guid.Empty) && repaired.Distinct().Count() == 3
+            && invalidIndex.Items.Select(i => i.Id).SequenceEqual(repaired),
+            "stability: missing and duplicate legacy entry IDs are repaired and stable across reloads");
+
+        var orphans = new HistoryStore(Path.Combine(root, "orphans", "history.dat"));
+        ImageFiles.Write(orphans.ImagesDir, a.hash, a.bgra);
+        var orphanPath = Path.Combine(orphans.ImagesDir, a.hash + ".dat");
+        using (var locked = new FileStream(orphanPath, FileMode.Open, FileAccess.Read, FileShare.Delete))
+            orphans.Load(now);
+        orphans.Load(DateTime.UtcNow);
+        check(orphans.Items.Single().ImageHash == a.hash && File.Exists(Path.Combine(orphans.ImagesDir, a.hash + ".thumb.dat")),
+            "stability: an unreadable orphan image and thumbnail survive until a later recovery");
+
+        using var incomplete = new MemoryStream();
+        using (var zip = new ZipArchive(incomplete, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using (var payload = zip.CreateEntry("000/first.txt").Open()) payload.Write(bytes);
+            zip.CreateEntry("wrong-index/other.txt");
+        }
+        string extractRoot = Path.Combine(root, "failed-bundle");
+        bool refused = false;
+        try { FileBundle.Extract(incomplete.ToArray(), extractRoot, 2); }
+        catch (InvalidDataException) { refused = true; }
+        check(refused && !Directory.EnumerateFileSystemEntries(extractRoot).Any(),
+            "stability: a failed bundle extraction removes already materialized plaintext");
     }
 }

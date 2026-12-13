@@ -29,6 +29,26 @@ internal sealed partial class HistoryMapWindow
         return new Rect(center.X - width / 2, center.Y - height / 2, width, height);
     }
 
+    // Every card has the same width at a given zoom and its center moves right with chronology.
+    // Positions can have gaps after an entry is invalidated.
+    (int First, int End) VisibleColumns(double left, double right)
+    {
+        int low = 0, high = nodes.Length;
+        while (low < high)
+        {
+            int middle = low + (high - low) / 2;
+            if (ScreenRect(nodes[middle]).Right < left) low = middle + 1; else high = middle;
+        }
+        int first = low;
+        high = nodes.Length;
+        while (low < high)
+        {
+            int middle = low + (high - low) / 2;
+            if (ScreenRect(nodes[middle]).Left <= right) low = middle + 1; else high = middle;
+        }
+        return (first, low);
+    }
+
     void CenterOn(Guid id)
     {
         overview = false;
@@ -80,7 +100,13 @@ internal sealed partial class HistoryMapWindow
             return;
         }
         next = Math.Clamp(next, .25, 2.5);
-        var pointed = pointerTarget ? nodes.FirstOrDefault(n => ScreenRect(n).Contains(at)) : null;
+        MapNode? pointed = null;
+        if (pointerTarget)
+        {
+            var (first, end) = VisibleColumns(at.X, at.X);
+            for (int i = first; i < end; i++)
+                if (ScreenRect(nodes[i]).Contains(at)) { pointed = nodes[i]; break; }
+        }
         var before = pointed == null ? default : ScreenRect(pointed);
         offset = new Point(at.X - (at.X - offset.X) * XScaleAt(next) / XScale, at.Y - (at.Y - offset.Y) * next / scale);
         scale = next;
@@ -107,7 +133,8 @@ internal sealed partial class HistoryMapWindow
         int thumbnailFrame = BeginMapFrame();
         summaryCards.Clear();
         canvas.Children.Clear();
-        selectedIndex = Array.FindIndex(nodes, n => n.Entry.Id == selected);
+        if (selectedIndex < 0 || selectedIndex >= nodes.Length || nodes[selectedIndex].Entry.Id != selected)
+            selectedIndex = Array.FindIndex(nodes, n => n.Entry.Id == selected);
         pinnedEntry = selectedIndex < 0 ? null : nodes[selectedIndex].Entry;
         TimelineLayout();
         if (timelineMode) SyncTimeline();
@@ -157,10 +184,11 @@ internal sealed partial class HistoryMapWindow
         if (timelineMode) return;
         if (overview) { DrawGroups(visible); return; }
 
-        // Lines indicate time order, not inferred relationships.
+        var (first, end) = VisibleColumns(visible.Left, visible.Right);
+        // Include the connections crossing either viewport edge, even in a gap between cards.
         var geometry = new StreamGeometry();
         using (var path = geometry.Open())
-        for (int i = 1; i < nodes.Length; i++)
+        for (int i = Math.Max(1, first); i < nodes.Length && i <= end; i++)
         {
             var previous = ScreenRect(nodes[i - 1]); var current = ScreenRect(nodes[i]);
             if (scale < .45 && i % CompactRows(previous.Height) == 0) continue;
@@ -171,8 +199,9 @@ internal sealed partial class HistoryMapWindow
             path.BezierTo(new Point((a.X + b.X) / 2, a.Y), new Point((a.X + b.X) / 2, b.Y), b, true, false);
         }
         geometry.Freeze(); canvas.Children.Add(new System.Windows.Shapes.Path { Data = geometry, Stroke = Brush("ControlStroke"), StrokeThickness = 1, IsHitTestVisible = false });
-        foreach (var node in nodes)
+        for (int i = first; i < end; i++)
         {
+            var node = nodes[i];
             var rect = ScreenRect(node); if (!visible.IntersectsWith(rect)) continue;
             bool compact = scale < .55;
             double padding = compact ? 4 : Math.Max(7, 12 * scale), font = compact ? 13 : Math.Clamp(17 * scale, 14, 20), line = Math.Ceiling(font * 1.3);
@@ -200,6 +229,9 @@ internal sealed partial class HistoryMapWindow
             button.Cursor = Cursors.Hand;
             AutomationProperties.SetName(button, node.Entry.Date(First).ToString("g", Culture) + " · " + SourceLabel(node.Entry.Source) + " · " + node.Entry.Preview);
             button.Click += (_, _) => Select(node.Entry.Id); button.MouseDoubleClick += (_, _) => CenterOn(node.Entry.Id);
+            button.Content = MarkCard(button, node.Entry, content);
+            button.PreviewMouseLeftButtonDown += (_, e) => { if (MarkClick(node.Entry.Id)) e.Handled = true; };
+            button.MouseRightButtonUp += (_, e) => { ShowEntryMenu(node.Entry.Id); e.Handled = true; };
             Place(button, rect.TopLeft, rect.Width, rect.Height);
             if (thumbnail != null) _ = RequestMapThumbnail(thumbnail, node.Entry, thumbnailFrame);
         }

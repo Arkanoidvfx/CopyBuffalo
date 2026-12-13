@@ -34,7 +34,7 @@ internal sealed partial class HistoryMapWindow
         var rows = new Grid();
         rows.RowDefinitions.Add(new() { Height = GridLength.Auto }); rows.RowDefinitions.Add(new()); rows.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var caption = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        var hint = new TextBlock { Text = T("Наведите для чтения · Нажмите для выбора"), FontSize = 12, Margin = new Thickness(0, 8, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        var hint = new TextBlock { Text = panel != null ? T("Наведите для чтения · Нажмите для выбора · Alt+клик — отметить картинку") : T("Наведите для чтения · Нажмите для выбора"), FontSize = 12, Margin = new Thickness(0, 8, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         hint.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
         var footer = new DockPanel();
         DockPanel.SetDock(readerActions, Dock.Right); footer.Children.Add(readerActions);

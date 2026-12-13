@@ -1424,10 +1424,6 @@
     <value>Модель не загрузилась за 2 минуты.</value>
     <comment>Модель не загрузилась за 2 минуты.</comment>
   </data>
-  <data name="SA12E235260500B01" xml:space="preserve">
-    <value>Клик — выбрать или снять отметку. Ctrl+Enter — вставить все. Esc — отменить.</value>
-    <comment>Клик — выбрать или снять отметку. Ctrl+Enter — вставить все. Esc — отменить.</comment>
-  </data>
   <data name="SA41341EE9230073F" xml:space="preserve">
     <value>Не удалось перехватить Win+V. История пишется, открыть можно из трея.</value>
     <comment>Не удалось перехватить Win+V. История пишется, открыть можно из трея.</comment>
@@ -2422,10 +2418,9 @@
   <data name="SEC8B4C2A34345B9A" xml:space="preserve"><value>Вставленные записи поднимаются наверх.</value><comment>Вставленные записи поднимаются наверх.</comment></data>
   <data name="SB6F33BC23530A58D" xml:space="preserve"><value>Реакция на движение</value><comment>Реакция на движение</comment></data>
   <data name="SD9207D64DC446EFA" xml:space="preserve"><value>Панель наклоняется в сторону движения, у мыши светится край рамки.</value><comment>Панель наклоняется в сторону движения, у мыши светится край рамки.</comment></data>
-  <data name="SB9319DC3ABB013D5" xml:space="preserve"><value>Скин «Обсидиан»</value><comment>Скин «Обсидиан»</comment></data>
   <data name="SF7E0C0F7970E2E73" xml:space="preserve"><value>Тёмное вулканическое стекло и бирюза во всех окнах, меню и полях. Заменяет тему Windows.</value><comment>Тёмное вулканическое стекло и бирюза во всех окнах, меню и полях. Заменяет тему Windows.</comment></data>
-  <data name="SF600EDB4DB611BC7" xml:space="preserve"><value>Осколки по краю</value><comment>Осколки по краю</comment></data>
-  <data name="SBE8B5FD6FFD8BBCA" xml:space="preserve"><value>Тонкая каменная кромка вокруг панели. При движении она слегка раскрывается.</value><comment>Тонкая каменная кромка вокруг панели. При движении она слегка раскрывается.</comment></data>
+  <data name="S4E8E85EAC2B377C6" xml:space="preserve"><value>Рамка скина</value><comment>Рамка скина</comment></data>
+  <data name="S4C9B9980CE962EE1" xml:space="preserve"><value>Детали по краю панели, свои у каждого скина: осколки, волны, иглы, руны. Когда панель двигают, они отстают и защёлкиваются.</value><comment>Детали по краю панели, свои у каждого скина: осколки, волны, иглы, руны. Когда панель двигают, они отстают и защёлкиваются.</comment></data>
   <data name="S72E67FB326D967A8" xml:space="preserve"><value>Общие</value><comment>Общие</comment></data>
   <data name="S9521194DF6637753" xml:space="preserve"><value>Окно</value><comment>Окно</comment></data>
   <data name="S4A767F2AA26A9A0D" xml:space="preserve"><value>Эффекты</value><comment>Эффекты</comment></data>
@@ -2444,6 +2439,100 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>Нет открытых окон</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>Остальные приложения</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>Своя замена для отдельных программ: выберите её из запущенных или впишите часть заголовка окна — так можно выделить сайт в браузере. Работает и при обычном Ctrl+V.</value></data>
+<data name="S131BE826FF9B830F" xml:space="preserve"><value>Загрузка страницы…</value></data>
+<data name="SA6E9D5B52F57BD46" xml:space="preserve"><value>Аккаунт Moment Player</value></data>
+<data name="SBB66132EC2D6C2C3" xml:space="preserve"><value>Подключён к CopyBuffalo</value></data>
+<data name="SE89704ECB2A8CBAB" xml:space="preserve"><value>Подключить этот аккаунт к CopyBuffalo</value></data>
+<data name="S77BE3E527AB35192" xml:space="preserve"><value>Аккаунт не найден</value></data>
+<data name="SA7900A4E496C75E5" xml:space="preserve"><value>Запустите Moment Player на этом компьютере один раз, и аккаунт появится здесь.</value></data>
+<data name="S65AB43D6AB3EBBD8" xml:space="preserve"><value>Эпический скин из Moment Player. Когда он выпадет там из лутбокса, появится и здесь.</value></data>
+<data name="S0E5A8B477CC8FBFD" xml:space="preserve"><value>Скин</value></data>
+<data name="SA5A2AA90F6394E15" xml:space="preserve"><value>Тема Windows</value></data>
+<data name="S9D587A9B83974633" xml:space="preserve"><value>Обсидиан</value></data>
+<data name="S6C06DE9B8399E716" xml:space="preserve"><value>Витраж</value></data>
+<data name="SEA88D2F7506FF37B" xml:space="preserve"><value>ЭПИК</value></data>
+<data name="SA387282BEA0A6000" xml:space="preserve"><value>Светлая или тёмная тема и цвет акцента — как в Windows.</value></data>
+<data name="SAB90368300B4503B" xml:space="preserve"><value>Подключить аккаунт</value></data>
+<data name="S9F3425C40C670BCF" xml:space="preserve"><value>Скины из Moment Player</value></data>
+<data name="S18AAE93B0504F980" xml:space="preserve"><value>ЛЕГЕНДА</value></data>
+<data name="S1712038D50427239" xml:space="preserve"><value>Легендарный скин из Moment Player. Когда он выпадет там из лутбокса, появится и здесь.</value></data>
+<data name="SA6ECE4D57D1ACC81" xml:space="preserve"><value>Подключите аккаунт Moment Player в общих настройках: скины, которые выпали вам там, появятся здесь.</value></data>
+<data name="SF9D49F1BE927EB0E" xml:space="preserve"><value>Скины с замком ещё не выпали вам в Moment Player. Когда выпадут там из лутбокса, появятся и здесь.</value></data>
+<data name="S45A98AE4E11E68F1" xml:space="preserve"><value>Эпический скин из Moment Player: {0} во всех окнах, меню и полях. Заменяет тему Windows.</value></data>
+<data name="SF9BC44B2981421A7" xml:space="preserve"><value>Легендарный скин из Moment Player: {0} во всех окнах, меню и полях. Заменяет тему Windows.</value></data>
+<data name="S8076FEA7CEDA2953" xml:space="preserve"><value>Океан</value></data>
+<data name="S504B5DBFE32BD215" xml:space="preserve"><value>Пиксель</value></data>
+<data name="SCF9108B7C0C02D22" xml:space="preserve"><value>Плазма</value></data>
+<data name="S771D12B9E4D95F3A" xml:space="preserve"><value>Шторм</value></data>
+<data name="SB2355C002B5B524B" xml:space="preserve"><value>Лава</value></data>
+<data name="S258826E3A86426CD" xml:space="preserve"><value>Глитч</value></data>
+<data name="S3FB83FA8D7A33208" xml:space="preserve"><value>Аврора</value></data>
+<data name="SAE05EE6D88183A37" xml:space="preserve"><value>Ритуал</value></data>
+<data name="S95A993FE255E28C3" xml:space="preserve"><value>Феррожидкость</value></data>
+<data name="S1C5F960D02BAB8C4" xml:space="preserve"><value>Солнечный ветер</value></data>
+<data name="S2BA2BA334A096552" xml:space="preserve"><value>Криосфера</value></data>
+<data name="S534A97517B661D9A" xml:space="preserve"><value>Галактика</value></data>
+<data name="S1F24FF410D22CF4A" xml:space="preserve"><value>Душа</value></data>
+<data name="S597B757E281F2270" xml:space="preserve"><value>Призма</value></data>
+<data name="S0C7EB3E35E041E12" xml:space="preserve"><value>тёмный свинец, цветное стекло и золото</value></data>
+<data name="S4179E25DC2511D35" xml:space="preserve"><value>слои волн, пена и блики на воде</value></data>
+<data name="S666EB5D0F378BB64" xml:space="preserve"><value>синие пиксели с дизерингом и бегущие пакеты</value></data>
+<data name="S5645A7CA69833EEF" xml:space="preserve"><value>потоки плазмы в фиолетовой мгле</value></data>
+<data name="S46689976F5DB6759" xml:space="preserve"><value>свинцовые тучи и молнии</value></data>
+<data name="S9EBAC10813B52BF2" xml:space="preserve"><value>корка застывшей лавы и раскалённые трещины</value></data>
+<data name="SB4462759E6A786CE" xml:space="preserve"><value>сбитый сигнал, голубые и малиновые помехи</value></data>
+<data name="S3D457E049031E951" xml:space="preserve"><value>занавес северного сияния над горами</value></data>
+<data name="S433BC5C4FAF659AE" xml:space="preserve"><value>гранатовые пластины, печати и шёлковые складки</value></data>
+<data name="SDA81AE5A2797CE51" xml:space="preserve"><value>чёрные иглы феррожидкости и бензиновая плёнка</value></data>
+<data name="S1282EFC191946462" xml:space="preserve"><value>протуберанцы и языки солнечного пламени</value></data>
+<data name="S0707CE48B3A0E775" xml:space="preserve"><value>кобальтовые и голубые ледяные грани</value></data>
+<data name="S0B80AF91AB58D966" xml:space="preserve"><value>туманности, пылевые полосы и звёзды</value></data>
+<data name="S0052E606053866A1" xml:space="preserve"><value>алмазная решётка и бирюзовые волны</value></data>
+<data name="S121D1FAC3FE6E8E8" xml:space="preserve"><value>низкополигональные грани и радужный блик</value></data>
+  <data name="S1987003A71EF2305" xml:space="preserve">
+    <value>Выбрать похожие</value>
+    <comment>Выбрать похожие</comment>
+  </data>
+  <data name="SB143A9136D1378E2" xml:space="preserve">
+    <value>Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все.</value>
+    <comment>Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все.</comment>
+  </data>
+  <data name="SFAEC7970C11FAEF3" xml:space="preserve">
+    <value>Клик — выбрать или снять отметку. Shift+колесо — несколько подряд. Ctrl+Enter — вставить все. Esc — отменить.</value>
+    <comment>Клик — выбрать или снять отметку. Shift+колесо — несколько подряд. Ctrl+Enter — вставить все. Esc — отменить.</comment>
+  </data>
+  <data name="SB5E798E86B1A46E7" xml:space="preserve">
+    <value>Копировать все</value>
+    <comment>Копировать все</comment>
+  </data>
+  <data name="S0F75D6BCFA794E7F" xml:space="preserve">
+    <value>Вставить все</value>
+    <comment>Вставить все</comment>
+  </data>
+  <data name="S80E7418398004CCC" xml:space="preserve">
+    <value>Только выбранные</value>
+    <comment>Только выбранные</comment>
+  </data>
+  <data name="S8BCD241DDF5BB137" xml:space="preserve">
+    <value>Снять выбор</value>
+    <comment>Снять выбор</comment>
+  </data>
+  <data name="S1AA05CECC2E2FCB6" xml:space="preserve">
+    <value>Alt+клик — отметить, Shift+клик — диапазон, Shift+колесо — несколько подряд. Ctrl+C — копировать все, Ctrl+Enter — вставить все, Esc — снять выбор.</value>
+    <comment>Alt+клик — отметить, Shift+клик — диапазон, Shift+колесо — несколько подряд. Ctrl+C — копировать все, Ctrl+Enter — вставить все, Esc — снять выбор.</comment>
+  </data>
+  <data name="S5CBB3E341D21E29A" xml:space="preserve">
+    <value>Наведите для чтения · Нажмите для выбора · Alt+клик — отметить картинку</value>
+    <comment>Наведите для чтения · Нажмите для выбора · Alt+клик — отметить картинку</comment>
+  </data>
+  <data name="SA1561A6DF5F1443D" xml:space="preserve">
+    <value>Непрозрачность</value>
+    <comment>Непрозрачность</comment>
+  </data>
+  <data name="SCBA59952DD7B92A2" xml:space="preserve">
+    <value>Клики насквозь</value>
+    <comment>Клики насквозь</comment>
+  </data>
   <data name="S2C737CBB7CC55F85" xml:space="preserve">
     <value>Хирагана</value>
     <comment>Хирагана</comment>
@@ -2484,4 +2573,10 @@
     <value>Чамо</value>
     <comment>Чамо</comment>
   </data>
+  <data name="S238908D99AB6952E" xml:space="preserve"><value>СЕКРЕТ</value></data>
+  <data name="S03BA6811D18B6283" xml:space="preserve"><value>Закрытый скин</value></data>
+  <data name="SC9D19DF9ECD9CE50" xml:space="preserve"><value>Секретный скин из Moment Player. Когда получите его там, он откроется и здесь.</value></data>
+  <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Секретный скин из Moment Player: {0} во всех окнах, меню и полях. Заменяет тему Windows.</value></data>
+  <data name="SF7802317A282595F" xml:space="preserve"><value>Квазар</value></data>
+  <data name="SAE3D250E8701BF23" xml:space="preserve"><value>газ, закрученный в квазар, и линзированные звёзды</value></data>
 </root>

@@ -119,6 +119,16 @@ partial class PanelWindow
             LocalizationChecks.Require(Records(1) == UiText.T("запись") && Records(21) == UiText.T(UiText.Language == "ru" ? "запись" : "записей"), "Entry plurals");
             LocalizationChecks.Require(LinesWord(1) == UiText.T("строка") && LinesWord(21) == UiText.T(UiText.Language == "ru" ? "строка" : "строк"), "Line plurals");
             LocalizationChecks.Save(panel.Root, 392, 492, Path.Combine(directory, "history.png"));
+            // Тот же список во всех скинах: рисунок фона не должен спорить с текстом записей.
+            var startSkin = Skin.Kind; // прогон может идти целиком в скине: после своих проверок возвращаем его
+            panel.ShowInfo(InfoKind.Caution, UiText.T("Не удалось прочитать звуковые дорожки."), "ffmpeg: exit code 1"); // плашка предупреждения тоже в цветах скина
+            foreach (var kind in Enum.GetValues<SkinKind>().Where(k => k != SkinKind.None))
+            {
+                Skin.Kind = kind; ((App)Application.Current).ApplyTheme(); panel.RefreshPanelTransparency(); panel.Root.UpdateLayout();
+                LocalizationChecks.Save(panel.Root, 392, 492, Path.Combine(directory, $"history-{kind.ToString().ToLowerInvariant()}.png"));
+            }
+            panel._transient = null; panel.RefreshInfo();
+            Skin.Kind = startSkin; ((App)Application.Current).ApplyTheme(); panel.RefreshPanelTransparency(); panel.Root.UpdateLayout();
             LocalizationChecks.Require(panel.TabAll.Content.ToString() == UiText.T("Буфер"), "History tab label");
 
             double hintsWidth = panel.KeyHints.ActualWidth - panel.KeyHints.Padding.Left - panel.KeyHints.Padding.Right;
@@ -165,6 +175,7 @@ partial class PanelWindow
             var editMenu = panel.Search.ContextMenu;
             LocalizationChecks.Require(editMenu != null && editMenu.Items.OfType<MenuItem>().Any(m => m.Header?.ToString() == UiText.T("Вырезать"))
                 && editMenu.Items.OfType<MenuItem>().Any(m => m.Header?.ToString() == UiText.T("Выделить всё")), "Standard editing menu is localized");
+            panel.MomentSource = () => new MomentAccount("00010002000013aabbccddeeff001122", "KrabBaron", 20);
             panel.OpenSettings();
             int asked = 0, kept = store.Items.Count, clips = store.Items.Count(i => !i.Pinned);
             panel.ConfirmClear = count => { asked = count; return false; };
@@ -220,6 +231,96 @@ partial class PanelWindow
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "updates.png"));
             var button = panel.UpdateButton.TranslatePoint(new Point(), panel.Root);
             LocalizationChecks.Require(button.Y >= 0 && button.Y + panel.UpdateButton.ActualHeight <= panel.Root.ActualHeight, "Update button fits");
+            LocalizationChecks.Require(panel.MomentAccountToggle.Visibility == Visibility.Visible && panel.MomentAccountMissing.Visibility == Visibility.Collapsed &&panel.MomentAccountText.Title == "KrabBaron"
+                && panel.MomentAccountText.Hint == UiText.T(panel.MomentAccountToggle.IsChecked == true ? "Подключён к CopyBuffalo" : "Подключить этот аккаунт к CopyBuffalo")
+                && panel.MomentAvatarLetter.Text == "K", "A Moment Player account on this PC is offered by its name");
+            panel.MomentSource = () => null;
+            panel.ShowGeneralSettings_Click(panel.GeneralSettingsTab, new RoutedEventArgs());
+            panel.GeneralSettingsView.ScrollToEnd(); panel.Root.UpdateLayout();
+            LocalizationChecks.Require(panel.MomentAccountToggle.Visibility == Visibility.Collapsed && panel.MomentAccountToggle.IsChecked == false
+                && panel.MomentAccountMissing.Visibility == Visibility.Visible && panel.MomentAccountMissing.Title == UiText.T("Аккаунт не найден"),
+                "Without Moment Player the account row says how to get one instead of offering a dead switch");
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "account-missing.png"));
+            // Скины: реестр и сохранение владельца Moment Player подменены, проверяется только страница «Вид».
+            var krab = new MomentAccount("00010002000013aabbccddeeff001122", "KrabBaron", 20);
+            var app = (App)Application.Current;
+            SkinKind? worn = null;
+            panel.SkinChanged += kind => { worn = kind; Skin.Kind = kind; app.ApplyTheme(); panel.RefreshPanelTransparency(); };
+            void Look() { panel.ShowLookSettings_Click(panel.LookSettingsTab, new RoutedEventArgs()); panel.Root.UpdateLayout(); }
+            void ShowPlayerSkins() { panel.LookSettingsView.ScrollToVerticalOffset(panel.PlayerSkinSection.TranslatePoint(new Point(), panel.LookSettingsView).Y + panel.LookSettingsView.VerticalOffset - 60); panel.Root.UpdateLayout(); }
+            string Tip(SkinKind kind) => panel.SkinTile(kind).ToolTip as string ?? "";
+            Skin.Kind = SkinKind.None; panel.SkinShown = SkinKind.None; app.ApplyTheme(); // прогон мог начаться в скине
+            panel.MomentLinked = () => false;
+            panel.MomentCollection = () => Skin.Player.Select(s => s.Source).ToHashSet();
+            Look();
+            LocalizationChecks.Require(panel.PlayerSkinSection.Visibility == Visibility.Collapsed && panel.PlayerSkinLocked.Visibility == Visibility.Collapsed
+                && panel.PlayerSkinChoices.Children.Count == 0 && panel.PlainSkinPreview.Content != null && panel.ObsidianSkinPreview.Content != null,
+                "Without Moment Player the look page offers two skins and builds none of the player's");
+            LocalizationChecks.Require(panel.SkinNote.Text == UiText.T("Светлая или тёмная тема и цвет акцента — как в Windows."), "The note describes the chosen skin");
+            panel.ObsidianSkinChoice.IsChecked = true;
+            LocalizationChecks.Require(worn == SkinKind.Obsidian && panel.PlainSkinChoice.IsChecked == false
+                && panel.SkinNote.Text == UiText.T("Тёмное вулканическое стекло и бирюза во всех окнах, меню и полях. Заменяет тему Windows."),
+                "Choosing a skin tile puts it on and unchecks the others");
+            panel.MomentSource = () => krab;
+            Look();
+            string connect = UiText.T("Подключите аккаунт Moment Player в общих настройках: скины, которые выпали вам там, появятся здесь.");
+            LocalizationChecks.Require(panel.PlayerSkinSection.Visibility == Visibility.Visible && panel.PlayerSkinChoices.Children.Count == Skin.Player.Length
+                && Skin.Player.All(s => !panel.SkinTile(s.Kind).IsEnabled && Tip(s.Kind) == connect)
+                && panel.PlayerSkinLocked.Visibility == Visibility.Visible && panel.PlayerSkinLocked.Text == connect,
+                "An owner who switched the account off sees every player skin locked and is told to connect");
+            ShowPlayerSkins();
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "skin-locked.png"));
+            panel.LookSettingsView.ScrollToVerticalOffset(panel.ShardsToggle.TranslatePoint(new Point(), panel.LookSettingsView).Y + panel.LookSettingsView.VerticalOffset - 300); panel.Root.UpdateLayout();
+            LocalizationChecks.Require(System.Windows.Media.VisualTreeHelper.GetParent(panel.ShardsToggle) is FrameworkElement { Parent: var page } && ReferenceEquals(page, panel.LookSettingsView),
+                "The skin frame switch sits on the look page, under the skin tiles");
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "skin-frame-toggle.png"));
+            LocalizationChecks.Require(panel.PlayerSkinConnect.Visibility == Visibility.Visible, "The locked skins offer a way to the account switch");
+            panel.PlayerSkinConnect.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            LocalizationChecks.Require(panel.GeneralSettingsView.Visibility == Visibility.Visible && panel.MomentAccountToggle.Visibility == Visibility.Visible, // окно проверки не показано: фокус в нём не ставится, его не проверить
+                "Connect account opens General settings at the account switch");
+            panel.MomentLinked = () => true;
+            int collectionReads = 0;
+            panel.MomentCollection = () => { collectionReads++; return new HashSet<string>(); };
+            Look();
+            LocalizationChecks.Require(collectionReads == 1, "The look page reads the owned collection once for all skin tiles");
+            LocalizationChecks.Require(panel.PlayerSkinLocked.Visibility == Visibility.Visible
+                && panel.PlayerSkinLocked.Text == UiText.T("Скины с замком ещё не выпали вам в Moment Player. Когда выпадут там из лутбокса, появятся и здесь.")
+                && Tip(SkinKind.Glass) == UiText.T("Эпический скин из Moment Player. Когда он выпадет там из лутбокса, появится и здесь.")
+                && Tip(SkinKind.Ritual) == UiText.T("Легендарный скин из Moment Player. Когда он выпадет там из лутбокса, появится и здесь.")
+                && Tip(SkinKind.Quasar) == UiText.T("Секретный скин из Moment Player. Когда получите его там, он откроется и здесь."),
+                "A connected account without the skins is told where they drop, by rarity");
+            string Shown(SkinKind kind) => ((TextBlock)((StackPanel)panel.SkinTile(kind).Content).Children[1]).Text;
+            LocalizationChecks.Require(Skin.Player.All(s => Shown(s.Kind) == "? ? ?" && panel.SkinPreviewOf(s.Kind) == null
+                && System.Windows.Automation.AutomationProperties.GetName(panel.SkinTile(s.Kind)) == UiText.T("Закрытый скин")),
+                "A locked skin is a closed shell: no preview, no name, not even for a screen reader");
+            ShowPlayerSkins();
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "skin-shells.png"));
+            LocalizationChecks.Require(panel.PlayerSkinConnect.Visibility == Visibility.Collapsed, "A connected account is not asked to connect again");
+            panel.MomentCollection = () => new HashSet<string> { "orbit", "ritual", "trophy" };
+            Look();
+            LocalizationChecks.Require(panel.SkinTile(SkinKind.Glass).IsEnabled && panel.SkinTile(SkinKind.Ritual).IsEnabled && !panel.SkinTile(SkinKind.Ocean).IsEnabled
+                && panel.SkinTile(SkinKind.Quasar).IsEnabled
+                && Tip(SkinKind.Ritual) == "" && worn == SkinKind.Obsidian, "Only the skins dropped in Moment Player open, and none is put on by itself");
+            LocalizationChecks.Require(Shown(SkinKind.Ritual) == UiText.T("Ритуал") && panel.SkinPreviewOf(SkinKind.Ritual) != null && Shown(SkinKind.Ocean) == "? ? ?",
+                "An opened skin shows its name and preview, the others stay shells");
+            panel.SkinTile(SkinKind.Ritual).IsChecked = true;
+            LocalizationChecks.Require(worn == SkinKind.Ritual && panel.ObsidianSkinChoice.IsChecked == false && panel.SkinShown == SkinKind.Ritual
+                && panel.SkinNote.Text == UiText.F($"Легендарный скин из Moment Player: {UiText.T("гранатовые пластины, печати и шёлковые складки")} во всех окнах, меню и полях. Заменяет тему Windows."),
+                "Putting on a Moment Player skin takes the other skin off and describes it");
+            panel.SkinTile(SkinKind.Glass).IsChecked = true;
+            LocalizationChecks.Require(worn == SkinKind.Glass && panel.SkinTile(SkinKind.Ritual).IsChecked == false, "Player skins are one choice with the others");
+            panel.Root.UpdateLayout(); ShowPlayerSkins();
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "skin-glass.png"));
+            panel.MomentCollection = () => Skin.Player.Select(s => s.Source).ToHashSet();
+            Look(); ShowPlayerSkins();
+            LocalizationChecks.Require(Skin.Player.All(s => panel.SkinTile(s.Kind).IsEnabled) && panel.PlayerSkinLocked.Visibility == Visibility.Collapsed, "A full collection has no locks and no note");
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "skins-all.png"));
+            panel.MomentLinked = () => false;
+            Look();
+            LocalizationChecks.Require(worn == SkinKind.None && panel.SkinShown == SkinKind.None && !panel.SkinTile(SkinKind.Glass).IsEnabled,
+                "Disconnecting the account takes its skin off");
+            panel.MomentSource = () => null;
+            Skin.Kind = startSkin; panel.SkinShown = startSkin; app.ApplyTheme(); panel.RefreshPanelTransparency();
             panel.ShowStorageSettings_Click(panel.StorageSettingsTab, new RoutedEventArgs());
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "storage.png"));
             panel.ShowVfxSettings_Click(panel.VfxSettingsTab, new RoutedEventArgs());

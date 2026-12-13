@@ -13,9 +13,12 @@ using System.Windows.Media.Imaging;
 
 namespace ArkCopyBuffer;
 
-public sealed class ClipItem : INotifyPropertyChanged
+public sealed class ClipItem : INotifyPropertyChanged, IJsonOnDeserializing
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
+    Guid _id = Guid.NewGuid();
+    public Guid Id { get => _id; init => _id = value; }
+    void IJsonOnDeserializing.OnDeserializing() => _id = Guid.Empty;
+    internal void AssignNewId() => _id = Guid.NewGuid();
     string _text = "";
     public string Text { get => _text; init => _text = value; }
     public string? Rtf { get; set; }
@@ -301,6 +304,16 @@ public sealed class ClipItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    internal ClipItem SnapshotForSave()
+    {
+        // Persisted fields contain strings and value types. Keep UI subscribers and render caches on the live item.
+        var snapshot = (ClipItem)MemberwiseClone();
+        snapshot.PropertyChanged = null;
+        snapshot._thumb = snapshot._graphPreview = null;
+        snapshot._kind = snapshot._title = snapshot._sub = null;
+        return snapshot;
+    }
+
     internal void ReplaceText(string text)
     {
         _text = text;
@@ -356,8 +369,12 @@ static class ImageFiles
     }
 
     /// <summary>Пишет полную картинку (PNG) и миниатюру, если их ещё нет. Вызывать не из UI-потока.</summary>
-    public static void Write(string dir, string hash, BitmapSource bgra, int thumbSize = DefaultThumbSize) =>
-        Write(dir, hash, () => EncodePng(bgra), bgra, thumbSize);
+    public static byte[]? Write(string dir, string hash, BitmapSource bgra, int thumbSize = DefaultThumbSize)
+    {
+        byte[]? png = null;
+        Write(dir, hash, () => png = EncodePng(bgra), bgra, thumbSize);
+        return png;
+    }
 
     /// <summary>Видео/аудио: полный файл — исходные байты, миниатюра — если есть.</summary>
     public static void WriteMedia(string dir, string hash, byte[] file, BitmapSource? thumb, int thumbSize = DefaultThumbSize) =>
@@ -421,8 +438,14 @@ static class ImageFiles
 
     static void WriteAtomic(string path, byte[] data)
     {
-        File.WriteAllBytes(path + ".tmp", data);
-        File.Move(path + ".tmp", path, overwrite: true);
+        var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(tmp, data);
+            try { File.Move(tmp, path); }
+            catch (IOException) when (File.Exists(path)) { } // Another writer committed the same hash first.
+        }
+        finally { File.Delete(tmp); }
     }
 }
 
@@ -436,6 +459,7 @@ public sealed class HistoryStore
 {
     sealed class HistoryFile
     {
+        [JsonRequired]
         public List<ClipItem> Items { get; set; } = [];
         public List<PinnedGroup> Groups { get; set; } = [];
         /// <summary>Записи окна Moment Player уже зовутся по плееру, а не «mpv» (файлы до 0.2.16 — нет).</summary>
@@ -486,20 +510,21 @@ public sealed class HistoryStore
 
     // Compare single-line clipboard text as displayed, without changing the stored text.
     // Keep tabs and multiline indentation exact: whitespace may be meaningful in code.
-    static string TextKey(string text)
+    static ReadOnlyMemory<char> TextKey(string text)
     {
-        if (text.IndexOfAny(['\r', '\n', '\t']) >= 0) return text;
-        var trimmed = text.Trim();
-        return trimmed.Length > 0 ? trimmed : text;
+        var original = text.AsMemory();
+        var trimmed = original.Trim();
+        if (trimmed.Length == original.Length || trimmed.IsEmpty || original.Span.ContainsAny('\r', '\n', '\t')) return original;
+        return trimmed;
     }
 
     public void Add(string text, string? rtf, string? html, DateTime nowUtc, string? sourceApp = null, bool sensitive = false)
     {
-        string key = TextKey(text);
+        var key = TextKey(text);
         sensitive |= Items.Any(i => !i.IsImage && !i.IsMedia && i.IsSensitive && i.Text == text);
-        sensitive &= !ClipItem.IsPlainLink(text);
+        sensitive = sensitive && !ClipItem.IsPlainLink(text);
         var matches = Items.Where(i => !i.IsImage && !i.IsMedia
-            && (sensitive ? i.Text == text : !i.IsSensitive && TextKey(i.Text) == key)).ToArray();
+            && (sensitive ? i.Text == text : !i.IsSensitive && TextKey(i.Text).Span.SequenceEqual(key.Span))).ToArray();
         if (sensitive)
             foreach (var match in matches) { match.IsSensitive = true; match.Rtf = match.Html = null; }
         var existing = matches
@@ -550,7 +575,9 @@ public sealed class HistoryStore
 
     void AddBlob(ClipItem fresh, DateTime nowUtc)
     {
-        var existing = Items.FirstOrDefault(i => i.ImageHash == fresh.ImageHash);
+        // Paste reproduces the original filename and format. Equal bytes can belong to different entries.
+        var existing = Items.FirstOrDefault(i => i.ImageHash == fresh.ImageHash && i.MediaKind == fresh.MediaKind
+            && i.IsGif == fresh.IsGif && i.FileName == fresh.FileName);
         if (existing != null) { existing.SourceApp = fresh.SourceApp; Bump(existing, nowUtc); return; }
         fresh.ImageDir = ImagesDir;
         Insert(fresh, nowUtc);
@@ -602,11 +629,13 @@ public sealed class HistoryStore
     /// <summary>Единая точка удаления: вместе с записью уходят файлы картинки.</summary>
     void Drop(ClipItem item)
     {
-        if (Items.Remove(item) && item.ImageHash != null)
-        {
-            if (_blobWriters != 0) _deferredDeletes.Add(item.ImageHash);
-            else ImageFiles.Delete(ImagesDir, item.ImageHash);
-        }
+        if (Items.Remove(item) && item.ImageHash != null) DiscardUnreferencedBlob(item.ImageHash);
+    }
+
+    internal void DiscardUnreferencedBlob(string hash)
+    {
+        if (_blobWriters != 0) _deferredDeletes.Add(hash);
+        else if (!Items.Any(i => i.ImageHash == hash)) ImageFiles.Delete(ImagesDir, hash);
     }
 
     public void Remove(ClipItem item) { Drop(item); Changed?.Invoke(); }
@@ -713,11 +742,28 @@ public sealed class HistoryStore
     /// <returns>true, если что-то удалено.</returns>
     public bool Prune(DateTime nowUtc)
     {
-        var unpinned = Items.Where(i => !i.Pinned).OrderByDescending(i => i.LastUsedAt).ToList();
-        var drop = unpinned.Where((i, idx) => idx >= Storage.HistoryCount ||
-            nowUtc - i.LastUsedAt > TimeSpan.FromDays(i.IsShortLived ? Storage.MediaDays : Storage.HistoryDays)).ToList();
-        foreach (var i in drop) Drop(i);
-        return drop.Count > 0;
+        var historyAge = TimeSpan.FromDays(Storage.HistoryDays);
+        var mediaAge = TimeSpan.FromDays(Storage.MediaDays);
+        List<ClipItem>? expired = null;
+        ClipItem? oldest = null;
+        int survivors = 0;
+        foreach (var item in Items)
+        {
+            if (item.Pinned) continue;
+            if (nowUtc - item.LastUsedAt > (item.IsShortLived ? mediaAge : historyAge))
+                (expired ??= []).Add(item);
+            else
+            {
+                survivors++;
+                if (oldest == null || item.LastUsedAt <= oldest.LastUsedAt) oldest = item;
+            }
+        }
+        if (expired != null) foreach (var item in expired) Drop(item);
+        int excess = survivors - Storage.HistoryCount;
+        if (excess == 1) Drop(oldest!);
+        else if (excess > 1)
+            foreach (var item in Items.Where(i => !i.Pinned).OrderByDescending(i => i.LastUsedAt).Skip(Storage.HistoryCount).ToArray()) Drop(item);
+        return expired != null || excess > 0;
     }
 
     internal void ApplyStorage(StorageSettings settings, DateTime nowUtc)
@@ -727,13 +773,18 @@ public sealed class HistoryStore
     }
 
     /// <summary>
-    /// Снимок — здесь, в UI-потоке (коллекция не потокобезопасна); шифрование и запись — в фоне, по порядку.
+    /// Снимок — здесь, в UI-потоке (коллекция не потокобезопасна); сериализация, шифрование и запись — в фоне, по порядку.
     /// История с большими RTF/HTML — это мегабайты, UI не должен их ждать.
     /// </summary>
     public Task SaveAsync()
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(new HistoryFile { Items = Items.ToList(), Groups = Groups, MomentNamed = true }, JsonOptions);
-        return _writing = _writing.ContinueWith(_ => Write(json), TaskScheduler.Default);
+        var snapshot = new HistoryFile
+        {
+            Items = Items.Select(i => i.SnapshotForSave()).ToList(),
+            Groups = Groups.Select(g => new PinnedGroup { Id = g.Id, Name = g.Name, Collapsed = g.Collapsed }).ToList(),
+            MomentNamed = true
+        };
+        return _writing = _writing.ContinueWith(_ => Write(JsonSerializer.SerializeToUtf8Bytes(snapshot, JsonOptions)), TaskScheduler.Default);
     }
 
     /// <summary>Синхронно, дожидаясь и предыдущих фоновых записей (выход, самопроверка).</summary>
@@ -744,7 +795,13 @@ public sealed class HistoryStore
         var data = ProtectedData.Protect(json, Entropy, DataProtectionScope.CurrentUser);
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var tmp = _path + ".tmp";
-        File.WriteAllBytes(tmp, data);
+        using (var file = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            file.Write(data);
+            // Без сброса на диск замена атомарна только против падения программы: после отключения питания файл нужного
+            // размера оказывается из нулей, Load считает его битым и история начинается с пустой.
+            file.Flush(flushToDisk: true);
+        }
         File.Move(tmp, _path, overwrite: true); // атомарная замена: обрыв посреди записи не портит историю
     }
 
@@ -762,19 +819,32 @@ public sealed class HistoryStore
     {
         Items.Clear();
         Groups.Clear();
+        bool repairedIds = false;
         if (File.Exists(_path))
         {
             try
             {
                 var json = ProtectedData.Unprotect(ReadWithRetry(_path), Entropy, DataProtectionScope.CurrentUser);
-                using var document = JsonDocument.Parse(json);
-                bool legacy = document.RootElement.ValueKind == JsonValueKind.Array;
+                var reader = new Utf8JsonReader(json);
+                reader.Read();
+                bool legacy = reader.TokenType == JsonTokenType.StartArray;
                 var file = legacy
-                    ? new HistoryFile { Items = JsonSerializer.Deserialize<List<ClipItem>>(json) ?? [] }
-                    : JsonSerializer.Deserialize<HistoryFile>(json) ?? new HistoryFile();
-                Groups.AddRange((file.Groups ?? []).Where(g => g.Id != Guid.Empty && !string.IsNullOrWhiteSpace(g.Name)));
-                var list = file.Items ?? [];
-                foreach (var i in list.OrderByDescending(i => i.OrderAt)) { i.ImageDir = ImagesDir; Items.Add(i); }
+                    ? new HistoryFile { Items = JsonSerializer.Deserialize<List<ClipItem>>(json)! }
+                    : JsonSerializer.Deserialize<HistoryFile>(json);
+                if (file?.Items == null || file.Items.Any(i => i == null || i.Text == null))
+                    throw new JsonException("Invalid history entries");
+                Groups.AddRange((file.Groups ?? []).Where(g => g != null && g.Id != Guid.Empty && !string.IsNullOrWhiteSpace(g.Name)));
+                var ids = new HashSet<Guid>();
+                foreach (var i in file.Items.OrderByDescending(i => i.OrderAt))
+                {
+                    if (i.Id == Guid.Empty || !ids.Add(i.Id))
+                    {
+                        do { i.AssignNewId(); } while (!ids.Add(i.Id));
+                        repairedIds = true;
+                    }
+                    i.ImageDir = ImagesDir;
+                    Items.Add(i);
+                }
                 foreach (var i in Items.Where(i => i.PinnedGroupId != null && Groups.All(g => g.Id != i.PinnedGroupId))) i.PinnedGroupId = null;
                 // Раньше окно Moment Player записывалось как «mpv» (его процесс); путь тогда не сохраняли, поэтому при установленном плеере «mpv» — он.
                 if (!file.MomentNamed && AppIcons.MomentPlayerInstalled)
@@ -813,13 +883,13 @@ public sealed class HistoryStore
             App.Log(ex);
         }
         bool recovered = RecoverOrphanFiles();
-        if (Prune(nowUtc) | recovered | deduplicated | unmasked) Save();
+        if (Prune(nowUtc) | recovered | deduplicated | unmasked | repairedIds) Save();
     }
 
     bool ConsolidateTextDuplicates()
     {
         var duplicates = Items.Where(i => !i.IsImage && !i.IsMedia)
-            .GroupBy(i => (i.IsSensitive, Key: i.IsSensitive ? i.Text : TextKey(i.Text)))
+            .GroupBy(i => (i.IsSensitive, Key: i.IsSensitive ? i.Text : TextKey(i.Text).ToString()))
             .SelectMany(group =>
             {
                 var keep = group.OrderByDescending(i => i.Pinned).ThenByDescending(i => i.LastUsedAt).First();
@@ -858,8 +928,15 @@ public sealed class HistoryStore
         foreach (var group in Directory.GetFiles(ImagesDir).GroupBy(f => Path.GetFileName(f).Split('.')[0]))
         {
             if (known.Contains(group.Key)) continue;
-            if (Orphan(group.Key) is { } item) { Place(item); recovered = true; }
-            else foreach (var f in group) try { File.Delete(f); } catch { }
+            try
+            {
+                if (Orphan(group.Key) is { } item) { Place(item); recovered = true; }
+                else foreach (var f in group) try { File.Delete(f); } catch { }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                App.Log(ex); // Leave temporarily unreadable files intact for the next startup.
+            }
         }
         return recovered;
     }
@@ -882,7 +959,7 @@ public sealed class HistoryStore
                 ? new ClipItem { ImageHash = hash, ImageWidth = w, ImageHeight = h, IsGif = gif, CreatedAt = time, LastUsedAt = time, ImageDir = ImagesDir }
                 : null;
         }
-        catch { return null; } // нет полного файла, битый или чужой ключ DPAPI
+        catch (Exception ex) when (ex is FileNotFoundException or CryptographicException) { return null; }
     }
 
     /// <summary>Самопроверка: ArkCopyBuffer.exe --selftest (exit code 0 = ок).</summary>
@@ -904,8 +981,26 @@ public sealed class HistoryStore
             PasteReplacement.SelfTest(Check);
             OcrChecks.SelfTest(dir, Check);
             ClipboardWatcher.SelfTest(dir, Check);
+            MomentAccount.SelfTest(dir, Check);
             StabilityChecks.Run(dir, Check);
             SymbolsChecks.SelfTest(dir, Check);
+            var holdWrite = new TaskCompletionSource();
+            var snapshotStore = new HistoryStore(Path.Combine(dir, "queued-save", "history.dat")) { _writing = holdWrite.Task };
+            snapshotStore.Add("first", "rich", null, t0);
+            var snapshotItem = snapshotStore.Items[0];
+            var snapshotGroup = snapshotStore.AddGroup("original")!;
+            snapshotStore.TogglePin(snapshotItem);
+            snapshotStore.MovePinned(snapshotItem, snapshotGroup.Id);
+            var queuedSave = snapshotStore.SaveAsync();
+            snapshotStore.UpdateText(snapshotItem, "edited");
+            snapshotStore.RenameGroup(snapshotGroup, "renamed");
+            snapshotStore.Remove(snapshotItem);
+            holdWrite.SetResult();
+            queuedSave.GetAwaiter().GetResult();
+            snapshotStore.Load(t0);
+            Check(snapshotStore.Items.Single() is { Text: "first", Rtf: "rich", Pinned: true }
+                && snapshotStore.Items[0].PinnedGroupId == snapshotGroup.Id && snapshotStore.Groups.Single().Name == "original",
+                "stability: queued history saves retain text, formatting, pins and groups from the instant of the request");
             PanelWindow.SelfTestAnimation(dir, Check);
             PanelWindow.SelfTestSensitive(dir, Check);
             PanelWindow.SelfTestClipStack(dir, Check);
@@ -925,6 +1020,7 @@ public sealed class HistoryStore
             PanelWindow.SelfTestPanelTransparency(dir, Check);
             PanelWindow.SelfTestImageSeries(dir, Check);
             PanelWindow.SelfTestImageViewer(dir, Check);
+            ImagePin.SelfTest(Check);
 
             s.Add("a", "{\\rtf a}", null, t0);
             s.Add("b", null, null, t0.AddMinutes(1));

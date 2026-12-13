@@ -58,12 +58,18 @@ public partial class App : Application
             return;
         }
 
-        if (e.Args is ["--localization-selftest", var localeDirectory, var language] && UiText.Languages.Contains(language))
+        // Необязательный четвёртый аргумент — скин (имя из SkinKind: Obsidian, Glass, Ocean…): все снимки экранов тогда в нём.
+        if (e.Args is ["--localization-selftest", var localeDirectory, var language, .. var look] && look.Length <= 1 && UiText.Languages.Contains(language))
         {
             UiText.Language = language;
             System.Windows.Media.RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-            ApplyTheme();
-            try { LocalizationChecks.Run(localeDirectory); Shutdown(0); }
+            try
+            {
+                if (look is [var name]) Skin.Kind = Enum.TryParse<SkinKind>(name, true, out var kind) && Enum.IsDefined(kind) ? kind : throw new ArgumentException("Unknown skin: " + name);
+                ApplyTheme();
+                LocalizationChecks.Run(localeDirectory);
+                Shutdown(0);
+            }
             catch (Exception ex) { Directory.CreateDirectory(localeDirectory); File.WriteAllText(Path.Combine(localeDirectory, "ERROR.txt"), ex.ToString()); Shutdown(1); }
             return;
         }
@@ -110,7 +116,28 @@ public partial class App : Application
             System.Windows.Media.RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             ApplyTheme(); // Offscreen layout tests need the same brushes as the running app.
             string log = e.Args.Length >= 2 ? Path.Combine(Path.GetFullPath(e.Args[1]), "selftest.log") : Path.Combine(DataDir, "selftest.log");
+            // Проверки нарочно роняют сохранение и буфер: 95% рабочего error.log были этими искусственными сбоями.
+            _errorLog = Path.ChangeExtension(log, ".errors.log");
             Shutdown(HistoryStore.SelfTest(log));
+            return;
+        }
+
+        if (e.Args is ["--pin-selftest", var pinCheckDir]) // the pin's part of --selftest alone, safe on a hidden station
+        {
+            ApplyTheme();
+            Directory.CreateDirectory(pinCheckDir);
+            var lines = new List<string>();
+            ImagePin.SelfTest((ok, what) => lines.Add((ok ? "ok   " : "FAIL ") + what));
+            File.WriteAllLines(Path.Combine(pinCheckDir, "pin-selftest.log"), lines);
+            Shutdown(lines.Any(l => l.StartsWith("FAIL")) ? 1 : 0);
+            return;
+        }
+
+        if (e.Args is ["--pin-livetest", var pinDir])
+        {
+            ApplyTheme();
+            Directory.CreateDirectory(pinDir);
+            ImagePinChecks.Live(Path.GetFullPath(pinDir)); // drives the real mouse, then shuts down
             return;
         }
 
@@ -145,7 +172,11 @@ public partial class App : Application
             Shutdown(1);
         };
 
-        using (var skinKey = Registry.CurrentUser.OpenSubKey(SettingsKey)) Skin.On = skinKey?.GetValue("Skin") is int skin && skin != 0;
+        using (var skinKey = Registry.CurrentUser.OpenSubKey(SettingsKey))
+            Skin.Kind = skinKey?.GetValue("Skin") is int skin && Enum.IsDefined((SkinKind)skin) ? (SkinKind)skin : SkinKind.None;
+        // Скин из Moment Player держится на подключённом аккаунте: связь снята или сохранение плеера сброшено — тема обычная.
+        // В реестре выбор остаётся: вернётся аккаунт — вернётся и скин.
+        if (Skin.Of(Skin.Kind) is { } worn && !MomentAccount.Unlocked(worn.Source)) Skin.Kind = SkinKind.None;
         ApplyTheme();
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(() =>
         {
@@ -159,10 +190,10 @@ public partial class App : Application
         // Не откладываем при каждом изменении: если буфер меняется чаще раза в секунду (RDP, виртуалка, синхронизация), сохранение не наступило бы никогда.
         _store.Changed += () => { if (!_saveTimer.IsEnabled) _saveTimer.Start(); };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Save(); };
-        _pruneTimer.Tick += (_, _) => { if (_store.Prune(DateTime.UtcNow)) Save(); Paster.CleanGifTemp(_storage.TempDays); };
+        _pruneTimer.Tick += (_, _) => { if (_store.Prune(DateTime.UtcNow)) Save(); CleanTemp(_storage.TempDays); };
         _pruneTimer.Start();
 
-        Paster.CleanGifTemp(_storage.TempDays);
+        CleanTemp(_storage.TempDays);
         _watcher = new ClipboardWatcher(_store);
         AppIcons.Folder = Path.Combine(DataDir, "icons");
         _panel = new PanelWindow(_store, new SymbolCatalog(Path.Combine(DataDir, "symbols.json")));
@@ -186,7 +217,7 @@ public partial class App : Application
             _storage = settings;
             _watcher.Storage = settings;
             _store.ApplyStorage(settings, DateTime.UtcNow);
-            Paster.CleanGifTemp(settings.TempDays);
+            CleanTemp(settings.TempDays);
         };
         _panel.PasteRequested += OnPasteRequested;
         _panel.StackPasteRequested += OnStackPasteRequested;
@@ -202,6 +233,7 @@ public partial class App : Application
         _panel.PasteReplacementChanged += rule =>
         {
             _pasteReplacement = rule;
+            CtrlVReplacement.RulesChanged();
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
             key.SetValue("PasteReplacementProfiles", rule.ToJson(), RegistryValueKind.String);
             foreach (var old in new[] { "PasteReplacementEnabled", "PasteReplacementFrom", "PasteReplacementTo" }) key.DeleteValue(old, false);
@@ -231,7 +263,7 @@ public partial class App : Application
             _panel.PinnedAsList = key?.GetValue("PinnedView") is int view && view == 1;
             _panel.VfxEnabled = key?.GetValue("VfxEnabled") is not int vfx || vfx != 0;
             _panel.FrameReaction = key?.GetValue("FrameReaction") is not int reaction || reaction != 0;
-            _panel.SkinEnabled = Skin.On;
+            _panel.SkinShown = Skin.Kind;
             _panel.ShardsEnabled = key?.GetValue("VfxShards") is int shards && shards != 0;
             _panel.VfxOpacity = key?.GetValue("VfxOpacity") is int vfxOpacity ? vfxOpacity : 20;
             _panel.VfxSpeed = key?.GetValue("VfxSpeed") is int vfxSpeed ? vfxSpeed : 70;
@@ -311,12 +343,12 @@ public partial class App : Application
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
             key.SetValue("InlineEditOnHold", on ? 1 : 0, RegistryValueKind.DWord);
         };
-        _panel.SkinChanged += on =>
+        _panel.SkinChanged += kind =>
         {
-            Skin.On = on;
+            Skin.Kind = kind;
             ApplyTheme();
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
-            key.SetValue("Skin", on ? 1 : 0, RegistryValueKind.DWord);
+            key.SetValue("Skin", (int)kind, RegistryValueKind.DWord);
         };
         _panel.VfxExtrasChanged += (reaction, shards) =>
         {
@@ -385,11 +417,14 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    /// <summary>Расшифрованные копии для вставки — это сотни мегабайт видео: удаляем их не в UI-потоке.</summary>
+    static void CleanTemp(int days) => Task.Run(() => { try { Paster.CleanGifTemp(days); } catch (Exception ex) { Log(ex); } });
+
     void Toggle(IntPtr foreground, long pressed)
     {
         double Ms(long from) => System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
         double queued = Ms(pressed);
-        Trace($"Win+V: fg={ProcessOf(foreground)} visible={_panel.IsVisible} active={_panel.IsActive}");
+        if (TraceOn) Trace($"Win+V: fg={ProcessOf(foreground)} visible={_panel.IsVisible} active={_panel.IsActive}"); // имя процесса — только ради журнала
         if (_panel.HandleSettingsHistoryHotkey(foreground)) return;
         // Видна, но фокус у другого окна — показываем заново, а не прячем. Фокус — по Windows на момент нажатия:
         // IsActive WPF после первого показа бывает устаревшим.
@@ -421,13 +456,22 @@ public partial class App : Application
     internal static void Trace(string line)
     {
         if (!TraceOn) return;
-        lock (TraceLock) try { File.AppendAllText(Path.Combine(DataDir, "trace.log"), $"{DateTime.Now:HH:mm:ss.fff} {line}\n"); } catch { }
+        lock (TraceLock) try { AppendCapped(Path.Combine(DataDir, "trace.log"), $"{DateTime.Now:HH:mm:ss.fff} {line}\n"); } catch { }
+    }
+
+    static string _errorLog = Path.Combine(DataDir, "error.log");
+
+    /// <summary>Журнал не растёт без конца: после 2 МБ прежний уходит в .old, на диске не больше двух частей.</summary>
+    static void AppendCapped(string path, string text)
+    {
+        if (new FileInfo(path) is { Exists: true, Length: > 2 << 20 }) File.Move(path, path + ".old", overwrite: true);
+        File.AppendAllText(path, text);
     }
 
     static string ProcessOf(IntPtr hwnd)
     {
         Native.GetWindowThreadProcessId(hwnd, out var pid);
-        try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { return "?"; }
+        try { using var process = System.Diagnostics.Process.GetProcessById((int)pid); return process.ProcessName; } catch { return "?"; }
     }
 
     /// <summary>Панель открыта — сообщение в её InfoBar; скрыта (вставка уже ушла в окно) — балуном трея.</summary>
@@ -594,7 +638,7 @@ public partial class App : Application
             if (!Current()) return;
             pasted = await Paster.PasteInto(target, Current);
             if (!Current()) { pasted = false; return; }
-            Trace($"paste into {ProcessOf(target)}: {pasted}, fgNow={ProcessOf(Native.GetForegroundWindow())}");
+            if (TraceOn) Trace($"paste into {ProcessOf(target)}: {pasted}, fgNow={ProcessOf(Native.GetForegroundWindow())}");
             if (!pasted) Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
         }
         finally { if (series is { } ticket) ticket.Complete(pasted); }
@@ -883,7 +927,9 @@ public partial class App : Application
         if (item.Compressing) return;
         item.Compressing = true; // одна операция модели на запись: сжатие и перевод не пересекаются
         using var cancel = new CancellationTokenSource();
-        _panel.SetTextTranslationProgress(cancel.Cancel);
+        // Плашка одна на все переводы: её «Отменить» останавливает каждый идущий, и гаснет она с последним из них.
+        _translations.Add(cancel);
+        _panel.SetTextTranslationProgress(() => { foreach (var running in _translations.ToArray()) running.Cancel(); });
         try
         {
             // Запуск llama-server и ожидание модели — в пуле: панель не должна замирать даже на синхронных участках.
@@ -891,7 +937,7 @@ public partial class App : Application
             string text = item.Text, language = target.Name == "zh-HK" ? "colloquial written Cantonese (粵語: 嘅, 唔, 咗, 喺, 係, 冇) in Traditional Chinese characters, not Mandarin" : target.EnglishName;
             var translated = await Task.Run(() => _compressor.TranslateTextAsync(text, language, cancel.Token));
             if (target.Name == "sr-Latn") translated = PromptCompressor.ToSerbianLatin(translated); // модель отвечает кириллицей на кириллический исходник
-            _panel.SetTextTranslationProgress(null);
+            EndTranslation(cancel);
             _store.Add(translated, null, null, DateTime.UtcNow, sensitive: item.IsSensitive);
             try { Paster.CopyText(translated, sensitive: item.IsSensitive); }
             catch (System.Runtime.InteropServices.ExternalException ex)
@@ -915,9 +961,15 @@ public partial class App : Application
         }
         finally
         {
-            _panel.SetTextTranslationProgress(null);
+            EndTranslation(cancel);
             item.Compressing = false;
         }
+    }
+
+    readonly List<CancellationTokenSource> _translations = [];
+    void EndTranslation(CancellationTokenSource cancel)
+    {
+        if (_translations.Remove(cancel) && _translations.Count == 0) _panel.SetTextTranslationProgress(null);
     }
 
     void Save()
@@ -1069,17 +1121,34 @@ public partial class App : Application
 
     // ---------- Тема ----------
 
-    /// <summary>Кисти-токены Windows 11 под текущую тему приложений и акцентный цвет.</summary>
     internal void ApplyTheme(bool? dark = null)
     {
-        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-        IsDarkTheme = Skin.On || (dark ?? (key?.GetValue("AppsUseLightTheme") is not int v || v == 0));
+        IsDarkTheme = Skin.On || (dark ?? WindowsDark());
+        WriteTheme(Resources, IsDarkTheme);
+        Skin.Apply(Resources);
+        Resources["KeyCapBase"] = Frozen(Skin.ColorOf(Resources["WindowSurface"]));
+        Resources["PanelEntryText"] = Resources["TextPrimary"];
+        Resources["PanelCardFill"] = Resources["CardFill"];
+        Resources["PanelCardHover"] = Resources["CardHover"];
+        Resources["PanelCardSubtleHover"] = Resources["SubtleHover"];
+        _panel?.RefreshPanelTransparency();
+        _panel?.RefreshSkin();
+    }
 
+    internal static bool WindowsDark()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        return key?.GetValue("AppsUseLightTheme") is not int v || v == 0;
+    }
+
+    /// <summary>Кисти-токены Windows 11 под тему и акцентный цвет. Отдельно от ApplyTheme: превью скинов строит их в свой словарь.</summary>
+    internal static void WriteTheme(ResourceDictionary resources, bool dark)
+    {
         var accent = ReadAccent();
         // Как в Win11: в тёмной теме акцент светлее, в светлой — темнее.
-        accent = IsDarkTheme ? Mix(accent, Colors.White, 0.35) : Mix(accent, Colors.Black, 0.15);
+        accent = dark ? Mix(accent, Colors.White, 0.35) : Mix(accent, Colors.Black, 0.15);
 
-        var t = IsDarkTheme
+        var t = dark
             ? new Dictionary<string, uint>
             {
                 ["WindowSurface"] = 0xFF202020, ["WindowStroke"] = 0x1FFFFFFF,
@@ -1112,20 +1181,11 @@ public partial class App : Application
             };
 
         foreach (var (name, argb) in t)
-            Resources[name] = Frozen(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
-        Resources["Accent"] = Frozen(accent);
-        Resources["AccentRing"] = Frozen(Color.FromArgb(0x99, accent.R, accent.G, accent.B)); // обводка выбранной записи
-        Resources["FieldFill"] = Resources["ControlFill"];
-        Resources["FieldFillHover"] = Resources["ControlFillHover"];
-        if (Skin.On) Skin.Obsidian(Resources);
-        else Skin.Plain(Resources);
-        Resources["KeyCapBase"] = Frozen(Skin.ColorOf(Resources["WindowSurface"]));
-        Resources["PanelEntryText"] = Resources["TextPrimary"];
-        Resources["PanelCardFill"] = Resources["CardFill"];
-        Resources["PanelCardHover"] = Resources["CardHover"];
-        Resources["PanelCardSubtleHover"] = Resources["SubtleHover"];
-        _panel?.RefreshPanelTransparency();
-        _panel?.RefreshSkin();
+            resources[name] = Frozen(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
+        resources["Accent"] = Frozen(accent);
+        resources["AccentRing"] = Frozen(Color.FromArgb(0x99, accent.R, accent.G, accent.B)); // обводка выбранной записи
+        resources["FieldFill"] = resources["ControlFill"];
+        resources["FieldFillHover"] = resources["ControlFillHover"];
     }
 
     static Color ReadAccent()
@@ -1147,8 +1207,8 @@ public partial class App : Application
         lock (TraceLock)
             try
             {
-                Directory.CreateDirectory(DataDir);
-                File.AppendAllText(Path.Combine(DataDir, "error.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex}\n\n");
+                Directory.CreateDirectory(Path.GetDirectoryName(_errorLog)!);
+                AppendCapped(_errorLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex}\n\n");
             }
             catch { }
     }

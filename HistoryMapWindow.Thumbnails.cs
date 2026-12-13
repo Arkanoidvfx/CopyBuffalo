@@ -31,8 +31,7 @@ internal sealed partial class HistoryMapWindow
     async Task RequestMapThumbnail(Image holder, MapEntry entry, int? frame, Func<bool>? stillVisible = null)
     {
         if (entry.Sensitive || entry.Kind != "image" || entry.Hash == null) return;
-        bool Current() => !closed && (frame == null || frame == mapThumbnailFrame) && (stillVisible?.Invoke() ?? true) && !invalid.Contains(entry.Id)
-            && snapshot.Any(e => ReferenceEquals(e, entry))
+        bool Current() => !closed && (frame == null || frame == mapThumbnailFrame) && (stillVisible?.Invoke() ?? true) && CurrentEntry(entry)
             && store.Items.FirstOrDefault(i => i.Id == entry.Id) is { } live && !live.IsSensitive && entry.ContentMatches(live);
         if (!Current()) return;
         if (mapThumbnails.TryGetValue(entry.Hash, out var cached)) { holder.Source = cached; return; }

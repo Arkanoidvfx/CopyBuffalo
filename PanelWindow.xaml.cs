@@ -81,7 +81,7 @@ partial class PanelWindow : Window
     public bool Animations
     {
         get => Motion.Enabled;
-        set { Motion.Enabled = value; AnimationsToggle.IsChecked = value; RefreshVfx(); RestartPinEnergy(); }
+        set { Motion.Enabled = value; AnimationsToggle.IsChecked = value; RefreshVfx(); RestartPinEnergy(); RefreshLiveEdge(); }
     }
     /// <summary>Вставленная запись остаётся на своём месте, а не поднимается наверх.</summary>
     public bool KeepOrder { get => KeepOrderButton.IsChecked == true; set => KeepOrderButton.IsChecked = value; }
@@ -207,6 +207,8 @@ partial class PanelWindow : Window
         Closed += (_, _) => { _infoTimer.Stop(); _visibilityVersion++; CancelFrameWait(); };
         _zoomTimer.Tick += (_, _) => OpenZoom();
         _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); OpenPeek(); };
+        _siteUnload.Tick += (_, _) => UnloadSitePeek();
+        Closed += (_, _) => UnloadSitePeek();
         _outsideTimer.Tick += (_, _) => CheckCursorAway(Environment.TickCount64);
         // Настройки закрываются кликом по панели мимо них, как всплывающие окна Windows 11.
         // Клик только закрывает: не вставляет запись и не переключает вкладку, по которой случайно попал.
@@ -245,7 +247,7 @@ partial class PanelWindow : Window
         _store = store;
         _symbols = symbols;
         TypeRequested += symbols.Use;
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { symbols.Reorder(); EndResize(); } };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { symbols.Reorder(); EndResize(); } ShowInfoProgress(InfoProgress.Visibility == Visibility.Visible); };
         LostMouseCapture += (_, _) => EndResize();
 
         // Фильтр смотрит на запрос каталога, а не на поле поиска: по нему же собраны найденные по чтению клетки.
@@ -289,7 +291,7 @@ partial class PanelWindow : Window
         Search.ApplyTemplate();
         if (Search.Template.FindName("PART_Clear", Search) is Button clearSearch)
             clearSearch.Click += (_, _) => { Search.Text = ""; Search.Focus(); };
-        foreach (var toggle in new[] { AnimationsToggle, OutsideHideToggle, KeyHintsToggle, TextPeekToggle, InlineEditHoldToggle, AutoUpdateToggle, SymbolSortToggle })
+        foreach (var toggle in new[] { AnimationsToggle, OutsideHideToggle, KeyHintsToggle, TextPeekToggle, InlineEditHoldToggle, AutoUpdateToggle, MomentAccountToggle, SymbolSortToggle })
         {
             toggle.Checked += AnimateSwitch;
             toggle.Unchecked += AnimateSwitch;
@@ -351,25 +353,35 @@ partial class PanelWindow : Window
         _pinnedDirty = false;
         var selected = PinnedList.SelectedItem as ClipItem;
         bool searching = Search.Text.Length > 0 || _sourceFilter != null || _kindFilter != null || SeriesActive || _mergeTextFilter;
-        _pinned.Clear();
+        // Список закреплённых не виртуализован: Clear + Add заново строит каждую плитку. Обычное копирование и буква в поиске
+        // закреплённые чаще всего не меняют — тогда коллекцию не трогаем. Заголовок группы об изменениях не уведомляет,
+        // поэтому в сравнение входит всё, что он показывает.
+        static (object, int, bool, string, bool) Shown(object o) => o is PinnedGroup g ? (o, g.Count, g.IsEmptyGroup, g.Name, g.Collapsed) : (o, 0, false, "", false);
+        var next = new List<object>();
         void AddGroup(PinnedGroup group, List<ClipItem> items)
         {
             group.Count = items.Count;
             group.IsEmptyGroup = items.Count == 0 && !searching && group.Id != Guid.Empty;
-            _pinned.Add(group);
-            if (searching || !group.Collapsed) foreach (var item in items) _pinned.Add(item);
+            next.Add(group);
+            if (searching || !group.Collapsed) next.AddRange(items);
         }
         var loose = _store.PinnedIn(null).Where(Matches).ToList();
         if (_store.Groups.Count > 0 && !searching) AddGroup(_ungrouped, loose);
-        else foreach (var item in loose) _pinned.Add(item);
+        else next.AddRange(loose);
         foreach (var group in _store.Groups)
         {
             var items = _store.PinnedIn(group.Id).Where(Matches).ToList();
             if (searching && items.Count == 0) continue;
             AddGroup(group, items);
         }
+        var shown = next.Select(Shown).ToList();
+        if (_pinnedShown.SequenceEqual(shown)) return;
+        _pinnedShown = shown;
+        _pinned.Clear();
+        foreach (var entry in next) _pinned.Add(entry);
         if (selected != null && _pinned.Contains(selected)) PinnedList.SelectedItem = selected;
     }
+    List<(object, int, bool, string, bool)> _pinnedShown = [];
 
     /// <summary>Плитки или список: меняются контейнер, шаблон и панель раскладки у того же ListBox.</summary>
     void ApplyPinnedView()
@@ -1229,21 +1241,23 @@ partial class PanelWindow : Window
     }
 
     /// <summary>Группы: вставка, преобразование, закрепление, удаление; справа сочетания.</summary>
-    ContextMenu ShowMenu(ClipItem item, UIElement target, PlacementMode placement)
+    /// <param name="fromMap">Меню карты истории: без пунктов, которым нужна открытая панель.</param>
+    internal ContextMenu ShowMenu(ClipItem item, UIElement target, PlacementMode placement, bool fromMap = false)
     {
         var menu = new ContextMenu { PlacementTarget = target, Placement = placement };
         bool showImage = false, menuClosed = false;
         void ShowImageAfterMenu() => Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => OpenImageViewer(item)));
         menu.Items.Add(Entry(UiText.T("Вставить"), "\uE77F", () => RequestPaste(item, false), "Enter"));
-        if (item.IsImage)
+        if (item.IsImage && !fromMap)
             menu.Items.Add(Entry(UiText.T("На весь экран"), "\uE740", () =>
             {
                 showImage = true;
                 if (menuClosed) ShowImageAfterMenu();
                 else menu.IsOpen = false;
             }, "F11"));
-        menu.Items.Add(Entry(UiText.T("Открыть карту истории"), "\uE8A7", () => Dispatcher.BeginInvoke(new Action(() => OpenHistoryMap(item)))));
+        if (!fromMap) menu.Items.Add(Entry(UiText.T("Открыть карту истории"), "\uE8A7", () => Dispatcher.BeginInvoke(new Action(() => OpenHistoryMap(item)))));
         if (item.IsImage) menu.Items.Add(Entry(item.InSeries ? UiText.T("Снять отметку") : UiText.T("Выбрать картинку"), "\uE762", () => ToggleSeriesItem(item), UiText.T("Ctrl+клик")));
+        if (item.IsImage && !_mergeTextFilter) menu.Items.Add(Entry(UiText.T("Выбрать похожие"), "", () => SelectSimilar(item)));
         if (item.ImageHash == null) menu.Items.Add(Entry(item.IsFolder ? UiText.T("Вставить путь") : UiText.T("Вставить как текст"), "\uE8D2", () => RequestPaste(item, true), "Shift+Enter"));
         if (item.ImageHash == null) menu.Items.Add(new Separator());
         if (!item.IsImage && !item.IsMedia)
@@ -1311,7 +1325,7 @@ partial class PanelWindow : Window
         menu.Items.Add(Entry(UiText.T("Удалить"), "\uE74D", () => RemoveAnimated(item), "Del"));
         menu.Closed += (_, _) =>
         {
-            if (_textEditor == null) Search.Focus();
+            if (_textEditor == null && !fromMap) Search.Focus();
             menuClosed = true;
             // Click can arrive before the popup restores focus to the panel.
             if (showImage) ShowImageAfterMenu();
@@ -1458,6 +1472,8 @@ partial class PanelWindow : Window
         if (changed) Motion.Enter(views[page], 0, 10);
         double step = tabs[page].Height + tabs[page].Margin.Bottom; // разделы одной высоты, полоска переезжает к выбранному
         Motion.To(Motion.Shift(SettingsNavMark), TranslateTransform.YProperty, SettingsNavList.Children.IndexOf(tabs[page]) * step, SettingsFlyout.IsVisible ? Motion.Slow : 0);
+        if (page == 0) RefreshMomentAccount();
+        if (page == 3) { RefreshPlayerSkins(); RefreshSkinChoices(); } // скин мог выпасть в плеере, пока панель была скрыта
         FitSettings();
     }
 
@@ -1698,6 +1714,7 @@ partial class PanelWindow : Window
         CloseValueDrop();
         _dragStart = null;
         _dragItem = null;
+        _pinFrom = null;
         if ((e.OriginalSource as DependencyObject)?.FindAncestor<ButtonBase>() != null) return;
         if ((e.OriginalSource as DependencyObject)?.FindAncestor<ListBoxItem>()?.DataContext is ClipItem selected
             && HandleImageSelectionMouseDown(selected, Keyboard.Modifiers))
@@ -1723,6 +1740,7 @@ partial class PanelWindow : Window
         {
             _dragStart = e.GetPosition(this);
             _dragItem = item;
+            ArmImagePin(item);
             StartInlineEditHold(item);
         }
     }
@@ -1734,6 +1752,8 @@ partial class PanelWindow : Window
         if (Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         _inlineHoldTimer.Stop();
+        if (PinDraggedImage()) { _dragStart = null; _dragItem = null; return; }
+        ImagePin.Trace?.Invoke("row drag");
         _dragging = true;
         _suppressClick = true;
         CancelZoom();
@@ -1833,6 +1853,7 @@ partial class PanelWindow : Window
         Motion.Enabled = AnimationsToggle.IsChecked == true;
         RefreshVfx();
         RestartPinEnergy();
+        RefreshLiveEdge();
         AnimationsChanged?.Invoke(Motion.Enabled);
     }
 
@@ -2027,8 +2048,7 @@ partial class PanelWindow : Window
 
         HideZoomProgress();
         int scale = ImageZoomScale;
-        preview.Width = 260 * scale;
-        preview.Height = 120 * scale;
+        (preview.Width, preview.Height) = ZoomBox(target.Source, scale);
         var transform = new ScaleTransform(1.0 / scale, 1.0 / scale);
         preview.RenderTransform = transform;
         tip.PlacementTarget = target;
@@ -2038,6 +2058,14 @@ partial class PanelWindow : Window
         transform.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
         transform.BeginAnimation(ScaleTransform.ScaleYProperty, grow.Clone());
         if (_zoomFull != null) ShowFullZoom(_zoomFull, tip, preview);
+    }
+
+    /// <summary>Box fits the picture's aspect: a transparent letterbox made WPF push a portrait preview far off the thumbnail at screen edges.</summary>
+    internal static (double Width, double Height) ZoomBox(ImageSource? source, int scale)
+    {
+        if (source is not { Width: > 0, Height: > 0 }) return (260 * scale, 120 * scale);
+        double fit = Math.Min(260 * scale / source.Width, 120 * scale / source.Height);
+        return (source.Width * fit, source.Height * fit);
     }
 
     async void ShowFullZoom(Task<System.Windows.Media.Imaging.BitmapSource?> load, ToolTip tip, Image preview)
@@ -2186,11 +2214,15 @@ partial class PanelWindow : Window
         RefreshInfo();
     }
 
+    bool _infoProgressRunning;
     void ShowInfoProgress(bool show)
     {
-        if ((InfoProgress.Visibility == Visibility.Visible) == show) return;
         InfoProgress.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        InfoProgressShift.BeginAnimation(TranslateTransform.XProperty, !show ? null : new DoubleAnimation(-72, 340, TimeSpan.FromSeconds(1.3))
+        // Бесконечная анимация будит UI-поток каждый кадр и при скрытой панели — как раз пока идёт OCR или перевод.
+        bool run = show && IsVisible;
+        if (run == _infoProgressRunning) return;
+        _infoProgressRunning = run;
+        InfoProgressShift.BeginAnimation(TranslateTransform.XProperty, !run ? null : new DoubleAnimation(-72, 340, TimeSpan.FromSeconds(1.3))
             { RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
     }
 
@@ -2431,7 +2463,7 @@ partial class PanelWindow : Window
     /// плитка вмещает ~6 строк по ~16 символов, закреплённая строка — заголовок и подробности,
     /// обычная строка — до трёх строк текста.
     /// </summary>
-    bool NeedsPeek(ClipItem i, bool regularList) => regularList
+    bool NeedsPeek(ClipItem i, bool regularList) => WebsitePreview.GetAddress(i) != null || (regularList
         ? i.Kind is "text" or "code" or "url" or "path"
             && (i.Text.Length > (i.Kind == "code" ? 100 : 130) || i.Preview.Count(ch => ch == '\n') >= 3)
         : i.Kind switch
@@ -2441,7 +2473,7 @@ partial class PanelWindow : Window
             : i.Text.Length > 90 || i.Text.Count(ch => ch == '\n') >= 5,
         "url" or "path" => i.Text.Trim().Length > (_pinnedAsList ? 44 : 34),
         _ => false,
-    };
+    });
 
     /// <summary>Навели на запись: полоска внизу заполняется за время задержки (как у картинок), затем просмотр.</summary>
     void Text_PeekMove(object sender, MouseEventArgs e)
@@ -2459,6 +2491,7 @@ partial class PanelWindow : Window
         container.DataContextChanged += PeekContainer_DataContextChanged;
         container.MouseLeave += Text_PeekLeave;
         _peekStartedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (WebsitePreview.GetAddress(item) is { } address) PrepareSitePeek(address);
         var delay = item.IsSensitive ? SensitivePeekDelay : TimeSpan.FromMilliseconds(TextPeekDelayMs);
         if (container.Template.FindName("PeekProgress", container) is Border bar)
         {
@@ -2502,6 +2535,8 @@ partial class PanelWindow : Window
             return;
         }
 
+        var site = WebsitePreview.GetAddress(item);
+        ClearSitePeek();
         bool titled = item.Kind is "url" or "path";
         bool mono = item.Kind is "code" or "path";
         int lines = item.Text.Trim().Count(ch => ch == '\n') + 1;
@@ -2528,12 +2563,14 @@ partial class PanelWindow : Window
         TextPeek.IsOpen = true;
         Motion.Enter(PeekCard, 0, 6);
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, UpdatePeekFade);
+        if (site != null) ShowSitePeek(site);
     }
 
     void ClosePeek()
     {
         _peekTimer.Stop();
         _peekStartedAt = 0;
+        CancelSitePeek();
         if (_peekItem != null) _peekItem.PropertyChanged -= PeekItem_Changed;
         if (_peekHover != null)
         {
@@ -2555,7 +2592,12 @@ partial class PanelWindow : Window
         _peekHover = null;
         _peekItem = null;
         if (TextPeek.IsOpen)
-            Motion.To(PeekCard, OpacityProperty, 0, Motion.Fast, Motion.Out, done: () => { if (_peekItem == null) TextPeek.IsOpen = false; });
+            Motion.To(PeekCard, OpacityProperty, 0, Motion.Fast, Motion.Out, done: () =>
+            {
+                if (_peekItem != null) return;
+                TextPeek.IsOpen = false;
+                ClearSitePeek();
+            });
     }
 
     void PeekItem_Changed(object? sender, PropertyChangedEventArgs e)

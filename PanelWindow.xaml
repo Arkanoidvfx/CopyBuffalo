@@ -377,6 +377,7 @@
         </Grid>
         <Border CornerRadius="8" Background="{DynamicResource PanelSurface}"
                 BorderBrush="{DynamicResource WindowStroke}" BorderThickness="1">
+    <DockPanel>
     <Grid Margin="11,7,5,9">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -386,8 +387,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Материал скина поверх цвета панели: сколы, отсвет и кромка. Без скина прозрачен -->
-        <Border Grid.RowSpan="5" Margin="-11,-7,-5,-9" CornerRadius="7" Background="{DynamicResource PanelTexture}" IsHitTestVisible="False"/>
+        <!-- Материал скина поверх цвета панели: сколы Обсидиана по всей панели, у скинов плеера — их кромка, к краям сильнее (SkinEdge). Без скина прозрачен -->
+        <Border Grid.RowSpan="5" Margin="-11,-7,-5,-9" CornerRadius="7" Background="{DynamicResource PanelTexture}" OpacityMask="{DynamicResource SkinEdge}" IsHitTestVisible="False"/>
+        <!-- Живая кромка легендарных и секретных скинов: свой слой плывёт поверх кромки (PanelWindow.Skin.cs, RefreshLiveEdge) -->
+        <Border x:Name="SkinLiveLayer" Grid.RowSpan="5" Margin="-11,-7,-5,-9" CornerRadius="7" Background="{DynamicResource PanelLive}" OpacityMask="{DynamicResource SkinEdge}" IsHitTestVisible="False"/>
         <Border Grid.RowSpan="5" Margin="-11,-7,-5,-9" CornerRadius="7" Background="{DynamicResource PanelSheen}" BorderBrush="{DynamicResource PanelInner}" BorderThickness="1" IsHitTestVisible="False"/>
 
         <!-- За шапку (вкладки и пустое место рядом) панель перетаскивается: Header_MouseMove -->
@@ -954,6 +957,24 @@
                             <TextBlock x:Name="PeekKind" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
                         </DockPanel>
                         <TextBlock x:Name="PeekTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+                        <Grid x:Name="PeekSiteViewport" Margin="0,0,0,8" ClipToBounds="True" Visibility="Collapsed">
+                            <Border Background="{DynamicResource WindowSurface}" BorderBrush="{DynamicResource WindowStroke}"
+                                    BorderThickness="1" CornerRadius="4" Padding="14">
+                                <Grid Opacity="0.12" IsHitTestVisible="False">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="14"/><RowDefinition/><RowDefinition Height="24"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Width="84" Height="6" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                            Background="{DynamicResource TextSecondary}" CornerRadius="3"/>
+                                    <Border Grid.Row="1" Background="{DynamicResource TextSecondary}" CornerRadius="3"/>
+                                    <Border Grid.Row="2" Width="128" Height="6" HorizontalAlignment="Left"
+                                            Background="{DynamicResource TextSecondary}" CornerRadius="3"/>
+                                </Grid>
+                            </Border>
+                            <Image x:Name="PeekSiteImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <ProgressBar x:Name="PeekSiteProgress" Height="2" VerticalAlignment="Bottom" BorderThickness="0"
+                                         Foreground="{DynamicResource Accent}" Background="Transparent" Focusable="False"/>
+                        </Grid>
                         <Border Background="{DynamicResource WindowSurface}" CornerRadius="4" Padding="8,6">
                             <ScrollViewer x:Name="PeekScroll" MaxHeight="360" VerticalScrollBarVisibility="Hidden" Focusable="False"
                                           ScrollChanged="PeekScroll_ScrollChanged">
@@ -1133,6 +1154,41 @@
                         </Setter>
                         <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></Style.Triggers>
                     </Style>
+                    <!-- Плитка скина: превью и имя; выбранную обводит акцент и отмечает галочка (PanelWindow.Skin.cs) -->
+                    <Style x:Key="SkinChoice" TargetType="RadioButton">
+                        <Setter Property="Margin" Value="4,0,4,8"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Grid>
+                                        <Border x:Name="Bd" CornerRadius="8" Padding="6,6,6,8" BorderThickness="1" BorderBrush="{DynamicResource CardStroke}" Background="{DynamicResource CardFill}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <Border x:Name="Ring" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Opacity="0" IsHitTestVisible="False"/>
+                                        <Border x:Name="Check" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource Accent}" Margin="0,12,12,0"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
+                                            <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="{DynamicResource TextOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Ring" Property="Opacity" Value="1"/>
+                                            <Setter TargetName="Check" Property="Opacity" Value="1"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Cursor" Value="Arrow"/>
+                                            <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
                     <!-- Раздел слева: значок и слово; выбранный отмечает полоска, она переезжает (ShowSettingsPage) -->
                     <Style x:Key="SettingsNav" TargetType="RadioButton">
                         <Setter Property="Height" Value="36"/>
@@ -1208,13 +1264,56 @@
                                         <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondary}" AutomationProperties.LiveSetting="Polite"/>
                                     </StackPanel>
                                 </DockPanel>
+                                <TextBlock Text="{local:Loc Key=SA6E9D5B52F57BD46}" Style="{StaticResource SettingsHeading}"/>
+                                <!-- Имя и аватар — из профиля плеера на этом ПК (MomentAccount); без плеера вместо переключателя подсказка, как аккаунт получить -->
+                                <local:SettingText x:Name="MomentAccountMissing" MinHeight="40" Title="{local:Loc Key=S77BE3E527AB35192}" Hint="{local:Loc Key=SA7900A4E496C75E5}"/>
+                                <ToggleButton x:Name="MomentAccountToggle" Style="{StaticResource SettingToggle}" Checked="MomentAccount_Changed" Unchecked="MomentAccount_Changed" AutomationProperties.Name="{local:Loc Key=SA6E9D5B52F57BD46}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <Grid Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <Ellipse Fill="{DynamicResource SubtleHover}"/>
+                                            <TextBlock x:Name="MomentAvatarLetter" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <Ellipse x:Name="MomentAvatar"/>
+                                        </Grid>
+                                        <local:SettingText x:Name="MomentAccountText" Grid.Column="1"/>
+                                    </Grid>
+                                </ToggleButton>
                             </StackPanel>
                         </ScrollViewer>
                         <ScrollViewer x:Name="LookSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
                             <StackPanel Margin="24,18,20,20">
                                 <TextBlock Text="{local:Loc Key=S9022BA3739723A99}" Style="{StaticResource SettingsTitle}"/>
-                                <ToggleButton x:Name="SkinToggle" Style="{StaticResource SettingHead}" Checked="Skin_Changed" Unchecked="Skin_Changed" AutomationProperties.Name="{local:Loc Key=SB9319DC3ABB013D5}">
-                                    <local:SettingText Strong="True" Title="{local:Loc Key=SB9319DC3ABB013D5}" Hint="{local:Loc Key=SF7E0C0F7970E2E73}"/>
+                                <!-- Скин — один из плиток (PanelWindow.Skin.cs). Скины из Moment Player — своей сеткой: она есть, если плеер стоит; выбрать плитку можно, когда скин выпал -->
+                                <TextBlock Text="{local:Loc Key=S0E5A8B477CC8FBFD}" Style="{StaticResource SettingsHeading}" Margin="0,22,0,10"/>
+                                <UniformGrid Columns="4" Margin="-4,0,-4,0" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Once">
+                                    <RadioButton x:Name="PlainSkinChoice" GroupName="Skin" Style="{StaticResource SkinChoice}" Checked="Skin_Checked" IsChecked="True"
+                                                 AutomationProperties.Name="{local:Loc Key=SA5A2AA90F6394E15}" AutomationProperties.HelpText="{local:Loc Key=SA387282BEA0A6000}">
+                                        <StackPanel>
+                                            <ContentControl x:Name="PlainSkinPreview" Focusable="False" IsTabStop="False"/>
+                                            <TextBlock Text="{local:Loc Key=SA5A2AA90F6394E15}" Margin="3,8,3,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ObsidianSkinChoice" GroupName="Skin" Style="{StaticResource SkinChoice}" Checked="Skin_Checked"
+                                                 AutomationProperties.Name="{local:Loc Key=S9D587A9B83974633}" AutomationProperties.HelpText="{local:Loc Key=SF7E0C0F7970E2E73}">
+                                        <StackPanel>
+                                            <ContentControl x:Name="ObsidianSkinPreview" Focusable="False" IsTabStop="False"/>
+                                            <TextBlock Text="{local:Loc Key=S9D587A9B83974633}" Margin="3,8,3,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </UniformGrid>
+                                <StackPanel x:Name="PlayerSkinSection" Visibility="Collapsed">
+                                    <TextBlock Text="{local:Loc Key=S9F3425C40C670BCF}" Style="{StaticResource SettingsNote}" Margin="0,8,0,8" FontWeight="SemiBold"/>
+                                    <!-- Плитки строятся в коде из Skin.Player: эпические, потом легендарные, в порядке плеера -->
+                                    <UniformGrid x:Name="PlayerSkinChoices" Columns="4" Margin="-4,0,-4,0" KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Once"/>
+                                </StackPanel>
+                                <TextBlock x:Name="SkinNote" Style="{StaticResource SettingsNote}" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="PlayerSkinLocked" Style="{StaticResource SettingsNote}" Visibility="Collapsed"/>
+                                <!-- Ведёт к строке аккаунта в «Общих», а не подключает сразу: там видно, какой аккаунт и что из него читается -->
+                                <Button x:Name="PlayerSkinConnect" Style="{StaticResource StandardButton}" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                        Content="{local:Loc Key=SAB90368300B4503B}" Click="PlayerSkinConnect_Click"/>
+                                <!-- Рамка — часть скина (ShardFrame рисует детали по его мотиву), поэтому переключатель здесь, под плитками, а не в VFX -->
+                                <ToggleButton x:Name="ShardsToggle" Style="{StaticResource SettingToggle}" Margin="0,14,0,0" Checked="VfxExtras_Changed" Unchecked="VfxExtras_Changed" AutomationProperties.Name="{local:Loc Key=S4E8E85EAC2B377C6}">
+                                    <local:SettingText Title="{local:Loc Key=S4E8E85EAC2B377C6}" Hint="{local:Loc Key=S4C9B9980CE962EE1}"/>
                                 </ToggleButton>
                                 <TextBlock Text="{local:Loc Key=S9F8AA1C788B92C6C}" Style="{StaticResource SettingsHeading}"/>
                                 <local:SettingRow Title="{local:Loc Key=S7F0D916BD1254F85}">
@@ -1442,9 +1541,6 @@
                                 <ToggleButton x:Name="ReactionToggle" Style="{StaticResource SettingToggle}" IsChecked="True" Checked="VfxExtras_Changed" Unchecked="VfxExtras_Changed" AutomationProperties.Name="{local:Loc Key=SB6F33BC23530A58D}">
                                     <local:SettingText Title="{local:Loc Key=SB6F33BC23530A58D}" Hint="{local:Loc Key=SD9207D64DC446EFA}"/>
                                 </ToggleButton>
-                                <ToggleButton x:Name="ShardsToggle" Style="{StaticResource SettingToggle}" Checked="VfxExtras_Changed" Unchecked="VfxExtras_Changed" AutomationProperties.Name="{local:Loc Key=SF600EDB4DB611BC7}">
-                                    <local:SettingText Title="{local:Loc Key=SF600EDB4DB611BC7}" Hint="{local:Loc Key=SBE8B5FD6FFD8BBCA}"/>
-                                </ToggleButton>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
@@ -1531,6 +1627,7 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
         </Border>
     </Grid>
 </Window>

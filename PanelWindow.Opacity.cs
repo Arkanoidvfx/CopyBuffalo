@@ -72,6 +72,7 @@ partial class PanelWindow
         SetBrush("PanelFooterFill", "ControlFill", background);
         SetBrush("PanelEntryText", "TextPrimary", text);
         SetBrush("PanelEntryTextSecondary", "TextSecondary", text);
+        RefreshLiveEdge();
 
         void SetBrush(string key, string themeKey, double opacity)
         {

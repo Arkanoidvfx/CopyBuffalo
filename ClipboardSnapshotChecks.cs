@@ -51,6 +51,16 @@ static class ClipboardSnapshotChecks
         blank.SetData(DataFormats.UnicodeText, "   ", false);
         check(ClipboardSnapshot.Materialize(blank, new()).GetFormats().Length == 0, "snapshot: whitespace-only text is ignored without retrying");
 
+        var id = Guid.NewGuid();
+        var padded = new byte[128];
+        id.TryWriteBytes(padded.AsSpan(3));
+        using var marker = new MemoryStream(padded, 3, 100, writable: false) { Position = 9 };
+        var tagged = new DataObject();
+        tagged.SetData(Paster.OwnFormat, marker, false);
+        check(ClipboardSnapshot.Materialize(tagged, new()).GetData(Paster.OwnFormat) is MemoryStream { Length: 16 } capturedId
+            && new Guid(capturedId.ToArray()) == id && marker.Position == 9,
+            "snapshot: padded item marker reads its exact prefix from a stream slice and preserves position");
+
         var bitmap = BitmapSource.Create(2, 1, 96, 96, PixelFormats.Bgra32, null,
             new byte[] { 0, 0, 255, 0, 0, 255, 0, 0 }, 8);
         foreach (var missing in new[] { "GIF", "PNG", "image/png", DataFormats.Dib })

@@ -140,6 +140,9 @@ static class Motion
     /// </summary>
     public static void Expand(FrameworkElement element, int ms = Slow, Action? done = null)
     {
+        // Раскрытие посреди сворачивания: прежнее не должно ни дотянуть прозрачность до нуля, ни спрятать элемент по своему завершению.
+        Collapsing.Remove(element);
+        element.BeginAnimation(UIElement.OpacityProperty, null);
         element.BeginAnimation(FrameworkElement.HeightProperty, null);
         element.Visibility = Visibility.Visible;
         element.Measure(new Size(element.ActualWidth > 0 ? element.ActualWidth : double.PositiveInfinity, double.PositiveInfinity));
@@ -155,8 +158,12 @@ static class Motion
     /// <summary>Свернуть по высоте и спрятать.</summary>
     public static void Collapse(FrameworkElement element, int ms = Normal, Action? done = null)
     {
+        object token = new();
+        Collapsing.AddOrUpdate(element, token);
         void Finish()
         {
+            if (!Collapsing.TryGetValue(element, out var current) || current != token) return; // элемент уже раскрыли заново
+            Collapsing.Remove(element);
             element.BeginAnimation(FrameworkElement.HeightProperty, null);
             element.BeginAnimation(UIElement.OpacityProperty, null);
             element.Visibility = Visibility.Collapsed;
@@ -166,6 +173,8 @@ static class Motion
         To(element, UIElement.OpacityProperty, 0, ms, Out);
         To(element, FrameworkElement.HeightProperty, 0, ms, Out, from: element.ActualHeight, done: Finish);
     }
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, object> Collapsing = new();
 
     static readonly IEasingFunction Unfold = Frozen(new CubicBezierEase(0.16, 1, 0.3, 1));
     const int MenuOpenMs = 230, MenuItemMs = 190, MenuStaggerMs = 16, MenuCloseMs = 130;

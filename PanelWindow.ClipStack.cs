@@ -60,6 +60,7 @@ partial class PanelWindow
     readonly List<ClipItem> _stack = [];  // в порядке выбора: колесо вверх снимает последнюю
     List<ClipItem> _stackOrder = [];      // в порядке вставки: так же нумеруются карточки
     bool _stackOpen;
+    bool _stackIntoSeries;                // открыта в выборе через Alt: колесо сразу отмечает картинки, отпущенный Shift ничего не вставляет
     int _stackWheel;
     int _stackDirection = 1;              // 1 — вниз по списку, -1 — вверх. Смена только с новым жестом: перекрут через ноль не вставит лишнего
     Point? _stackPointer;
@@ -77,8 +78,11 @@ partial class PanelWindow
         Closed += (_, _) => _stackWatch.Stop();
     }
 
-    /// <summary>Пароль в стопку не попадает: склеенный блок раскрыл бы его. Остальное вставляется, включая файлы.</summary>
-    static bool CanStack(ClipItem item) => !item.IsSensitive;
+    /// <summary>Пароль в стопку не попадает: склеенный блок раскрыл бы его. Остальное вставляется, включая файлы. В выборе через Alt — только картинки и видео.</summary>
+    bool CanStack(ClipItem item) => !item.IsSensitive && (!SeriesActive || item.IsVisualMedia);
+
+    /// <summary>В выборе через Alt уже отмеченные пропускаются: каждый щелчок колеса отмечает новую.</summary>
+    bool Stackable(ClipItem item) => CanStack(item) && !_stack.Contains(item) && !(_stackIntoSeries && item.InSeries);
 
     void Stack_Wheel(object sender, MouseWheelEventArgs e)
     {
@@ -86,7 +90,8 @@ partial class PanelWindow
         if (!_stackOpen)
         {
             // Без записи под курсором это обычная прокрутка списка.
-            if (e.Delta == 0 || !IsDown(VK_SHIFT) || IsDown(VK_CONTROL) || IsDown(VK_MENU) || pointed == null || !CanStack(pointed) || !OpenStack()) return;
+            // В выборе через Alt его можно не отпускать: Alt+Shift+колесо тоже отмечает подряд.
+            if (e.Delta == 0 || !IsDown(VK_SHIFT) || IsDown(VK_CONTROL) || IsDown(VK_MENU) && !SeriesActive || pointed == null || !CanStack(pointed) || !OpenStack()) return;
             _stackDirection = e.Delta < 0 ? 1 : -1;
             _stackWheel = Math.Sign(e.Delta) * Mouse.MouseWheelDeltaForOneLine - e.Delta; // первое касание сразу берёт запись под курсором
         }
@@ -125,7 +130,7 @@ partial class PanelWindow
 
     bool OpenStack()
     {
-        if (!IsShown || SeriesActive || _mergeTextFilter || Busy || SettingsFlyout.Visibility == Visibility.Visible || SymbolsTab) return false;
+        if (!IsShown || _seriesPending != null || _mergeTextFilter || Busy || SettingsFlyout.Visibility == Visibility.Visible || SymbolsTab) return false;
         BeginStack();
         return true;
     }
@@ -135,12 +140,16 @@ partial class PanelWindow
         ClosePeek(); CancelZoom(); StopGif(); HideShortcuts();
         _outsideTimer.Stop();
         _stackOpen = true;
+        _stackIntoSeries = SeriesActive;
         _stack.Clear();
         _stackWheel = 0;
         _stackDirection = 1;
         _stackPointer = null;
-        KeyHints.Visibility = ShowKeyHints ? Visibility.Hidden : Visibility.Collapsed; // Hidden держит высоту: список под курсором не сдвигается
-        StackBar.Visibility = Visibility.Visible;
+        if (!_stackIntoSeries) // у выбора своя панель внизу, строка клавиш уже скрыта
+        {
+            KeyHints.Visibility = ShowKeyHints ? Visibility.Hidden : Visibility.Collapsed; // Hidden держит высоту: список под курсором не сдвигается
+            StackBar.Visibility = Visibility.Visible;
+        }
         RefreshStack();
         _stackWatch.Start();
     }
@@ -148,38 +157,49 @@ partial class PanelWindow
     void GrowStack(ClipItem? pointed)
     {
         if (_stack.Count >= 50) return; // тот же предел, что у выбора через Alt
-        var next = pointed != null && CanStack(pointed) && !_stack.Contains(pointed) ? pointed : NextInStackDirection();
+        if (_stackIntoSeries && !SeriesActive) { CloseStack(); return; } // выбор закрыли кнопкой, пока Shift был зажат
+        var next = pointed != null && Stackable(pointed) ? pointed : NextInStackDirection(_stackIntoSeries ? pointed : null);
         if (next == null) return;
         _stack.Add(next);
+        if (_stackIntoSeries) ToggleSeriesItem(next);
         Active.ScrollIntoView(next);
         RefreshStack();
     }
 
-    /// <summary>Сосед последней записи. Пустая стопка соседа не имеет: начать можно только с записи под курсором.</summary>
-    ClipItem? NextInStackDirection()
+    /// <summary>
+    /// Сосед последней записи. Пустая стопка соседа не имеет: начать можно только с записи под курсором.
+    /// В выборе через Alt под курсором может быть уже отмеченная картинка: тогда отсчёт от неё.
+    /// </summary>
+    ClipItem? NextInStackDirection(ClipItem? anchor = null)
     {
-        if (_stack.Count == 0) return null;
+        var from = _stack.Count > 0 ? _stack[^1] : anchor;
+        if (from == null) return null;
         var items = Active.Items.OfType<ClipItem>().ToList();
-        for (int at = items.IndexOf(_stack[^1]) + _stackDirection; at >= 0 && at < items.Count; at += _stackDirection)
-            if (CanStack(items[at]) && !_stack.Contains(items[at])) return items[at];
+        for (int at = items.IndexOf(from) + _stackDirection; at >= 0 && at < items.Count; at += _stackDirection)
+            if (Stackable(items[at])) return items[at];
         return null;
     }
 
     void ShrinkStack()
     {
         if (_stack.Count == 0) return;
+        var last = _stack[^1];
         _stack.RemoveAt(_stack.Count - 1);
+        if (_stackIntoSeries && last.InSeries) ToggleSeriesItem(last);
         RefreshStack();
     }
 
     void ToggleStack(ClipItem item)
     {
-        if (!_stack.Remove(item) && CanStack(item)) _stack.Add(item);
+        if (_stackIntoSeries) _stack.Remove(item); // отметку уже переключил сам выбор при нажатии кнопки мыши
+        else if (!_stack.Remove(item) && CanStack(item)) _stack.Add(item);
         RefreshStack();
     }
 
     void RefreshStack()
     {
+        // Сняли последнюю отметку — выбор закрылся, вместе с ним и жест. Номера на карточках рисует сам выбор.
+        if (_stackIntoSeries) { if (!SeriesActive) CloseStack(); return; }
         // История: новые сверху, вставляем в порядке копирования. Закреплённые расставлены вручную: как видно на экране.
         var ordered = _stack.OrderBy(item => Active.Items.IndexOf(item));
         _stackOrder = (PinnedTab ? ordered : ordered.Reverse()).ToList();
@@ -191,6 +211,7 @@ partial class PanelWindow
     void CommitStack()
     {
         if (!_stackOpen) return;
+        if (_stackIntoSeries) { CloseStack(); return; } // картинки уже отмечены, вставляет выбор
         var items = _stackOrder.Where(_store.Items.Contains).ToList();
         CloseStack();
         if (items.Count > 0) StackPasteRequested?.Invoke(items);
@@ -201,11 +222,12 @@ partial class PanelWindow
         _stackWatch.Stop();
         if (!_stackOpen) return;
         _stackOpen = false;
+        _stackIntoSeries = false;
         _stack.Clear();
         _stackOrder = [];
         ClearMergeMarks();
         StackBar.Visibility = Visibility.Collapsed;
-        KeyHints.Visibility = ShowKeyHints ? Visibility.Visible : Visibility.Collapsed;
+        KeyHints.Visibility = ShowKeyHints && !SeriesActive ? Visibility.Visible : Visibility.Collapsed;
         RefreshHintFocus(Keyboard.Modifiers); // у закреплённой панели отпущенный Shift мог уйти другому окну
         // Пока стопка копилась, Busy держал панель: если за это время мышь или фокус ушли, отсчёт скрытия начинается сейчас.
         StartOutsideTimer();
@@ -282,7 +304,7 @@ partial class PanelWindow
             Begin(); panel.GrowStack(Clip("hunter2"));
             check(!panel._stack.Contains(Clip("hunter2")), "стопка: пароль не добавляется и напрямую");
             panel.CloseStack();
-            check(!CanStack(Clip("hunter2")) && CanStack(Clip("oldest")), "стопка: только пароль закрыт для неё");
+            check(!panel.CanStack(Clip("hunter2")) && panel.CanStack(Clip("oldest")), "стопка: только пароль закрыт для неё");
 
             Begin();
             panel.GrowStack(null);

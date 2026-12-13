@@ -19,9 +19,13 @@ internal sealed record HistoryMatch(string Before, string Hit, string After)
     }
 }
 
-internal sealed class HistoryTimelineEntry(MapEntry entry, string day, string time, string source, string query)
+internal sealed class HistoryTimelineEntry(MapEntry entry, string day, string time, string source, string query, ClipItem? item = null) : System.ComponentModel.INotifyPropertyChanged
 {
     public MapEntry Entry { get; } = entry;
+    public ClipItem? Item { get; } = item; // номер отметки из общей с панелью очереди
+    bool dim;
+    public bool Dim { get => dim; set { if (dim == value) return; dim = value; PropertyChanged?.Invoke(this, new(nameof(Dim))); } }
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     public string Day { get; } = day;
     public string Time { get; } = time;
     public string Source { get; } = source;
@@ -77,7 +81,22 @@ internal sealed partial class HistoryMapWindow
         {
             if (sender is ListBoxItem { Content: HistoryTimelineEntry row }) ShowReading(row.Entry);
         })));
+        style.Setters.Add(new EventSetter(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((sender, e) =>
+        {
+            if (sender is ListBoxItem { Content: HistoryTimelineEntry row } && MarkClick(row.Entry.Id)) e.Handled = true;
+        })));
+        style.Setters.Add(new EventSetter(MouseRightButtonUpEvent, new MouseButtonEventHandler((sender, e) =>
+        {
+            if (sender is ListBoxItem { Content: HistoryTimelineEntry row }) { ShowEntryMenu(row.Entry.Id); e.Handled = true; }
+        })));
         timeline.ItemContainerStyle = style;
+        timeline.PreviewMouseWheel += (_, e) =>
+        {
+            if (panel == null || Keyboard.Modifiers != ModifierKeys.Shift) return;
+            var row = (e.OriginalSource as DependencyObject).FindAncestor<ListBoxItem>()?.Content as HistoryTimelineEntry;
+            WheelMark(row?.Entry.Id, e.Delta < 0 ? -1 : 1); // список новыми сверху: вниз — к старым
+            e.Handled = true;
+        };
         VirtualizingPanel.SetVirtualizationMode(timeline, VirtualizationMode.Recycling);
         ScrollViewer.SetHorizontalScrollBarVisibility(timeline, ScrollBarVisibility.Disabled);
         timeline.SelectionChanged += (_, _) =>
@@ -158,14 +177,16 @@ internal sealed partial class HistoryMapWindow
         {
             timelineNodes = nodes;
             DateTime? last = null;
+            var live = store.Items.ToDictionary(i => i.Id);
             timelineRows = nodes.Reverse().Select(node =>
             {
                 var e = node.Entry;
                 var date = e.Date(First);
                 string day = last == date.Date ? "" : date.ToString("dddd, d MMMM", Culture);
                 last = date.Date;
-                return new HistoryTimelineEntry(e, day, date.ToString("t", Culture), string.IsNullOrWhiteSpace(e.Source) ? KindLabel(e.Kind) : e.Source, appliedQuery);
+                return new HistoryTimelineEntry(e, day, date.ToString("t", Culture), string.IsNullOrWhiteSpace(e.Source) ? KindLabel(e.Kind) : e.Source, appliedQuery, live.GetValueOrDefault(e.Id));
             }).ToArray();
+            DimRows();
             timeline.ItemsSource = timelineRows;
             timelineCount.Text = UiText.F($"Записей: {nodes.Length}");
             if (timelineRows.Length > 0) SetTimelineMonth(timelineRows[0]);

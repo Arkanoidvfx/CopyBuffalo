@@ -1424,10 +1424,6 @@
     <value>モデルを2分以内に読み込めませんでした。</value>
     <comment>Модель не загрузилась за 2 минуты.</comment>
   </data>
-  <data name="SA12E235260500B01" xml:space="preserve">
-    <value>クリックで選択・解除。Ctrl+Enterですべて貼り付け、Escでキャンセル。</value>
-    <comment>Клик — выбрать или снять отметку. Ctrl+Enter — вставить все. Esc — отменить.</comment>
-  </data>
   <data name="SA41341EE9230073F" xml:space="preserve">
     <value>Win+Vを登録できませんでした。履歴の記録は続いています。トレイから開けます。</value>
     <comment>Не удалось перехватить Win+V. История пишется, открыть можно из трея.</comment>
@@ -2422,10 +2418,9 @@
   <data name="SEC8B4C2A34345B9A" xml:space="preserve"><value>貼り付けた項目は先頭に移動します。</value><comment>Вставленные записи поднимаются наверх.</comment></data>
   <data name="SB6F33BC23530A58D" xml:space="preserve"><value>動きに反応</value><comment>Реакция на движение</comment></data>
   <data name="SD9207D64DC446EFA" xml:space="preserve"><value>パネルが動く方向に傾き、ポインター付近の枠が光ります。</value><comment>Панель наклоняется в сторону движения, у мыши светится край рамки.</comment></data>
-  <data name="SB9319DC3ABB013D5" xml:space="preserve"><value>オブシディアンスキン</value><comment>Скин «Обсидиан»</comment></data>
   <data name="SF7E0C0F7970E2E73" xml:space="preserve"><value>すべてのウィンドウ、メニュー、入力欄に黒い火山ガラスと青緑色を使います。Windows のテーマの代わりになります。</value><comment>Тёмное вулканическое стекло и бирюза во всех окнах, меню и полях. Заменяет тему Windows.</comment></data>
-  <data name="SF600EDB4DB611BC7" xml:space="preserve"><value>縁の破片</value><comment>Осколки по краю</comment></data>
-  <data name="SBE8B5FD6FFD8BBCA" xml:space="preserve"><value>パネルを囲む細い石の縁。動かすと少し開きます。</value><comment>Тонкая каменная кромка вокруг панели. При движении она слегка раскрывается.</comment></data>
+  <data name="S4E8E85EAC2B377C6" xml:space="preserve"><value>スキンの縁取り</value><comment>Рамка скина</comment></data>
+  <data name="S4C9B9980CE962EE1" xml:space="preserve"><value>パネルの縁の飾り。スキンごとに違います：破片、波、トゲ、ルーン。パネルを動かすと遅れてついてきて、元の位置に戻ります。</value><comment>Детали по краю панели, свои у каждого скина: осколки, волны, иглы, руны. Когда панель двигают, они отстают и защёлкиваются.</comment></data>
   <data name="S72E67FB326D967A8" xml:space="preserve"><value>一般</value><comment>Общие</comment></data>
   <data name="S9521194DF6637753" xml:space="preserve"><value>ウィンドウ</value><comment>Окно</comment></data>
   <data name="S4A767F2AA26A9A0D" xml:space="preserve"><value>効果</value><comment>Эффекты</comment></data>
@@ -2444,6 +2439,100 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>開いているウィンドウはありません</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>その他のアプリ</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>特定のアプリに個別の置換を設定できます。実行中のアプリから選ぶか、ウィンドウタイトルの一部を入力してください。ブラウザー内の特定のサイトも指定できます。通常の Ctrl+V でも動作します。</value></data>
+<data name="S131BE826FF9B830F" xml:space="preserve"><value>ウェブページを読み込み中…</value></data>
+<data name="SA6E9D5B52F57BD46" xml:space="preserve"><value>Moment Player アカウント</value></data>
+<data name="SBB66132EC2D6C2C3" xml:space="preserve"><value>CopyBuffalo に接続済み</value></data>
+<data name="SE89704ECB2A8CBAB" xml:space="preserve"><value>このアカウントを CopyBuffalo に接続</value></data>
+<data name="S77BE3E527AB35192" xml:space="preserve"><value>アカウントが見つかりません</value></data>
+<data name="SA7900A4E496C75E5" xml:space="preserve"><value>この PC で Moment Player を一度起動すると、アカウントがここに表示されます。</value></data>
+<data name="S65AB43D6AB3EBBD8" xml:space="preserve"><value>Moment Player のエピックスキンです。向こうのルートボックスで手に入れると、ここにも表示されます。</value></data>
+<data name="S0E5A8B477CC8FBFD" xml:space="preserve"><value>スキン</value></data>
+<data name="SA5A2AA90F6394E15" xml:space="preserve"><value>Windows のテーマ</value></data>
+<data name="S9D587A9B83974633" xml:space="preserve"><value>オブシディアン</value></data>
+<data name="S6C06DE9B8399E716" xml:space="preserve"><value>ステンドグラス</value></data>
+<data name="SEA88D2F7506FF37B" xml:space="preserve"><value>エピック</value></data>
+<data name="SA387282BEA0A6000" xml:space="preserve"><value>ライト/ダーク モードとアクセントカラーは Windows に合わせます。</value></data>
+<data name="SAB90368300B4503B" xml:space="preserve"><value>アカウントを接続</value></data>
+<data name="S9F3425C40C670BCF" xml:space="preserve"><value>Moment Player のスキン</value></data>
+<data name="S18AAE93B0504F980" xml:space="preserve"><value>レジェンド</value></data>
+<data name="S1712038D50427239" xml:space="preserve"><value>Moment Player のレジェンドスキンです。向こうのルートボックスで手に入れると、ここにも表示されます。</value></data>
+<data name="SA6ECE4D57D1ACC81" xml:space="preserve"><value>「一般」設定で Moment Player のアカウントを接続してください。向こうで手に入れたスキンがここに表示されます。</value></data>
+<data name="SF9D49F1BE927EB0E" xml:space="preserve"><value>鍵の付いたスキンは、まだ Moment Player で手に入れていません。向こうのルートボックスで手に入れると、ここにも表示されます。</value></data>
+<data name="S45A98AE4E11E68F1" xml:space="preserve"><value>Moment Player のエピックスキンです。すべてのウィンドウ、メニュー、入力欄に{0}を使います。Windows のテーマの代わりになります。</value></data>
+<data name="SF9BC44B2981421A7" xml:space="preserve"><value>Moment Player のレジェンドスキンです。すべてのウィンドウ、メニュー、入力欄に{0}を使います。Windows のテーマの代わりになります。</value></data>
+<data name="S8076FEA7CEDA2953" xml:space="preserve"><value>オーシャン</value></data>
+<data name="S504B5DBFE32BD215" xml:space="preserve"><value>ピクセル</value></data>
+<data name="SCF9108B7C0C02D22" xml:space="preserve"><value>プラズマ</value></data>
+<data name="S771D12B9E4D95F3A" xml:space="preserve"><value>ストーム</value></data>
+<data name="SB2355C002B5B524B" xml:space="preserve"><value>溶岩</value></data>
+<data name="S258826E3A86426CD" xml:space="preserve"><value>グリッチ</value></data>
+<data name="S3FB83FA8D7A33208" xml:space="preserve"><value>オーロラ</value></data>
+<data name="SAE05EE6D88183A37" xml:space="preserve"><value>リチュアル</value></data>
+<data name="S95A993FE255E28C3" xml:space="preserve"><value>磁性流体</value></data>
+<data name="S1C5F960D02BAB8C4" xml:space="preserve"><value>太陽風</value></data>
+<data name="S2BA2BA334A096552" xml:space="preserve"><value>雪氷圏</value></data>
+<data name="S534A97517B661D9A" xml:space="preserve"><value>ギャラクシー</value></data>
+<data name="S1F24FF410D22CF4A" xml:space="preserve"><value>ソウル</value></data>
+<data name="S597B757E281F2270" xml:space="preserve"><value>プリズム</value></data>
+<data name="S0C7EB3E35E041E12" xml:space="preserve"><value>黒い鉛線、色ガラス、金色</value></data>
+<data name="S4179E25DC2511D35" xml:space="preserve"><value>重なる波、泡、水面のきらめき</value></data>
+<data name="S666EB5D0F378BB64" xml:space="preserve"><value>ディザ処理された青いピクセルと流れるパケット</value></data>
+<data name="S5645A7CA69833EEF" xml:space="preserve"><value>紫のもやの中を流れるプラズマ</value></data>
+<data name="S46689976F5DB6759" xml:space="preserve"><value>鉛色の雲と稲妻</value></data>
+<data name="S9EBAC10813B52BF2" xml:space="preserve"><value>冷えた溶岩の殻と赤熱した割れ目</value></data>
+<data name="SB4462759E6A786CE" xml:space="preserve"><value>乱れた信号、シアンとマゼンタのノイズ</value></data>
+<data name="S3D457E049031E951" xml:space="preserve"><value>山並みの上のオーロラのカーテン</value></data>
+<data name="S433BC5C4FAF659AE" xml:space="preserve"><value>ガーネットの板、印章、絹のひだ</value></data>
+<data name="SDA81AE5A2797CE51" xml:space="preserve"><value>黒い磁性流体のスパイクと油膜の虹色</value></data>
+<data name="S1282EFC191946462" xml:space="preserve"><value>プロミネンスと太陽の炎の舌</value></data>
+<data name="S0707CE48B3A0E775" xml:space="preserve"><value>コバルトと水色の氷の面</value></data>
+<data name="S0B80AF91AB58D966" xml:space="preserve"><value>星雲、暗黒帯、星</value></data>
+<data name="S0052E606053866A1" xml:space="preserve"><value>ダイヤ形の格子とターコイズの波</value></data>
+<data name="S121D1FAC3FE6E8E8" xml:space="preserve"><value>ローポリの面と虹色の光</value></data>
+  <data name="S1987003A71EF2305" xml:space="preserve">
+    <value>似た画像を選択</value>
+    <comment>Выбрать похожие</comment>
+  </data>
+  <data name="SB143A9136D1378E2" xml:space="preserve">
+    <value>似た画像を上にまとめました。Shift+ホイールでさらに選択、クリックで解除。Ctrl+Enterですべて貼り付け。</value>
+    <comment>Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все.</comment>
+  </data>
+  <data name="SFAEC7970C11FAEF3" xml:space="preserve">
+    <value>クリックで選択・解除。Shift+ホイールで続けて複数選択。Ctrl+Enterですべて貼り付け、Escでキャンセル。</value>
+    <comment>Клик — выбрать или снять отметку. Shift+колесо — несколько подряд. Ctrl+Enter — вставить все. Esc — отменить.</comment>
+  </data>
+  <data name="SB5E798E86B1A46E7" xml:space="preserve">
+    <value>すべてコピー</value>
+    <comment>Копировать все</comment>
+  </data>
+  <data name="S0F75D6BCFA794E7F" xml:space="preserve">
+    <value>すべて貼り付け</value>
+    <comment>Вставить все</comment>
+  </data>
+  <data name="S80E7418398004CCC" xml:space="preserve">
+    <value>選択したものだけ</value>
+    <comment>Только выбранные</comment>
+  </data>
+  <data name="S8BCD241DDF5BB137" xml:space="preserve">
+    <value>選択を解除</value>
+    <comment>Снять выбор</comment>
+  </data>
+  <data name="S1AA05CECC2E2FCB6" xml:space="preserve">
+    <value>Alt+クリックで印を付け、Shift+クリックで範囲を、Shift+ホイールで続けて複数を選びます。Ctrl+C ですべてコピー、Ctrl+Enter ですべて貼り付け、Esc で選択を解除します。</value>
+    <comment>Alt+клик — отметить, Shift+клик — диапазон, Shift+колесо — несколько подряд. Ctrl+C — копировать все, Ctrl+Enter — вставить все, Esc — снять выбор.</comment>
+  </data>
+  <data name="S5CBB3E341D21E29A" xml:space="preserve">
+    <value>ホバーで読む · クリックで選択 · Alt+クリックで画像に印を付ける</value>
+    <comment>Наведите для чтения · Нажмите для выбора · Alt+клик — отметить картинку</comment>
+  </data>
+  <data name="SA1561A6DF5F1443D" xml:space="preserve">
+    <value>不透明度</value>
+    <comment>Непрозрачность</comment>
+  </data>
+  <data name="SCBA59952DD7B92A2" xml:space="preserve">
+    <value>クリックを透過</value>
+    <comment>Клики насквозь</comment>
+  </data>
   <data name="S2C737CBB7CC55F85" xml:space="preserve">
     <value>ひらがな</value>
     <comment>Хирагана</comment>
@@ -2484,4 +2573,10 @@
     <value>字母</value>
     <comment>Чамо</comment>
   </data>
+  <data name="S238908D99AB6952E" xml:space="preserve"><value>シークレット</value></data>
+  <data name="S03BA6811D18B6283" xml:space="preserve"><value>未開放のスキン</value></data>
+  <data name="SC9D19DF9ECD9CE50" xml:space="preserve"><value>Moment Player のシークレットスキン。あちらで手に入れると、ここでも開放されます。</value></data>
+  <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player のシークレットスキン：すべてのウィンドウ、メニュー、入力欄に{0}。Windows のテーマを置き換えます。</value></data>
+  <data name="SF7802317A282595F" xml:space="preserve"><value>クエーサー</value></data>
+  <data name="SAE3D250E8701BF23" xml:space="preserve"><value>クエーサーへ渦巻くガスとレンズで歪んだ星々</value></data>
 </root>

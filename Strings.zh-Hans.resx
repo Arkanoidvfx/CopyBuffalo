@@ -1424,10 +1424,6 @@
     <value>模型未能在 2 分钟内加载。</value>
     <comment>Модель не загрузилась за 2 минуты.</comment>
   </data>
-  <data name="SA12E235260500B01" xml:space="preserve">
-    <value>单击选择或取消选择。Ctrl+Enter 全部粘贴，Esc 取消。</value>
-    <comment>Клик — выбрать или снять отметку. Ctrl+Enter — вставить все. Esc — отменить.</comment>
-  </data>
   <data name="SA41341EE9230073F" xml:space="preserve">
     <value>无法注册 Win+V。历史记录仍在保存，可从托盘打开。</value>
     <comment>Не удалось перехватить Win+V. История пишется, открыть можно из трея.</comment>
@@ -2422,10 +2418,9 @@
   <data name="SEC8B4C2A34345B9A" xml:space="preserve"><value>粘贴的条目会移到最前面。</value><comment>Вставленные записи поднимаются наверх.</comment></data>
   <data name="SB6F33BC23530A58D" xml:space="preserve"><value>响应移动</value><comment>Реакция на движение</comment></data>
   <data name="SD9207D64DC446EFA" xml:space="preserve"><value>面板会朝移动方向倾斜，指针附近的边框会发光。</value><comment>Панель наклоняется в сторону движения, у мыши светится край рамки.</comment></data>
-  <data name="SB9319DC3ABB013D5" xml:space="preserve"><value>黑曜石皮肤</value><comment>Скин «Обсидиан»</comment></data>
   <data name="SF7E0C0F7970E2E73" xml:space="preserve"><value>所有窗口、菜单和输入框使用深色火山玻璃与青绿色，替代 Windows 主题。</value><comment>Тёмное вулканическое стекло и бирюза во всех окнах, меню и полях. Заменяет тему Windows.</comment></data>
-  <data name="SF600EDB4DB611BC7" xml:space="preserve"><value>边缘碎片</value><comment>Осколки по краю</comment></data>
-  <data name="SBE8B5FD6FFD8BBCA" xml:space="preserve"><value>面板周围的细石边。移动时会略微张开。</value><comment>Тонкая каменная кромка вокруг панели. При движении она слегка раскрывается.</comment></data>
+  <data name="S4E8E85EAC2B377C6" xml:space="preserve"><value>皮肤边框</value><comment>Рамка скина</comment></data>
+  <data name="S4C9B9980CE962EE1" xml:space="preserve"><value>面板边缘的装饰，每个皮肤各不相同：碎片、波浪、尖刺、符文。移动面板时，它们会落在后面，然后弹回原位。</value><comment>Детали по краю панели, свои у каждого скина: осколки, волны, иглы, руны. Когда панель двигают, они отстают и защёлкиваются.</comment></data>
   <data name="S72E67FB326D967A8" xml:space="preserve"><value>常规</value><comment>Общие</comment></data>
   <data name="S9521194DF6637753" xml:space="preserve"><value>窗口</value><comment>Окно</comment></data>
   <data name="S4A767F2AA26A9A0D" xml:space="preserve"><value>效果</value><comment>Эффекты</comment></data>
@@ -2444,6 +2439,100 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>没有打开的窗口</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>其他所有应用</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>为特定程序设置单独的替换：从正在运行的应用中选择，或输入窗口标题的一部分——这样也能单独指定浏览器中的某个网站。普通的 Ctrl+V 同样适用。</value></data>
+<data name="S131BE826FF9B830F" xml:space="preserve"><value>正在加载网页…</value></data>
+<data name="SA6E9D5B52F57BD46" xml:space="preserve"><value>Moment Player 账户</value></data>
+<data name="SBB66132EC2D6C2C3" xml:space="preserve"><value>已连接到 CopyBuffalo</value></data>
+<data name="SE89704ECB2A8CBAB" xml:space="preserve"><value>将此账户连接到 CopyBuffalo</value></data>
+<data name="S77BE3E527AB35192" xml:space="preserve"><value>未找到账户</value></data>
+<data name="SA7900A4E496C75E5" xml:space="preserve"><value>在这台电脑上运行一次 Moment Player，账户就会显示在这里。</value></data>
+<data name="S65AB43D6AB3EBBD8" xml:space="preserve"><value>来自 Moment Player 的史诗皮肤。在那边从战利品箱开出后，这里也会出现。</value></data>
+<data name="S0E5A8B477CC8FBFD" xml:space="preserve"><value>皮肤</value></data>
+<data name="SA5A2AA90F6394E15" xml:space="preserve"><value>Windows 主题</value></data>
+<data name="S9D587A9B83974633" xml:space="preserve"><value>黑曜石</value></data>
+<data name="S6C06DE9B8399E716" xml:space="preserve"><value>彩色玻璃</value></data>
+<data name="SEA88D2F7506FF37B" xml:space="preserve"><value>史诗</value></data>
+<data name="SA387282BEA0A6000" xml:space="preserve"><value>浅色或深色模式以及强调色跟随 Windows。</value></data>
+<data name="SAB90368300B4503B" xml:space="preserve"><value>连接账户</value></data>
+<data name="S9F3425C40C670BCF" xml:space="preserve"><value>来自 Moment Player 的皮肤</value></data>
+<data name="S18AAE93B0504F980" xml:space="preserve"><value>传说</value></data>
+<data name="S1712038D50427239" xml:space="preserve"><value>来自 Moment Player 的传说皮肤。在那边从战利品箱开出后，这里也会出现。</value></data>
+<data name="SA6ECE4D57D1ACC81" xml:space="preserve"><value>请在“常规”设置中连接 Moment Player 账户：你在那边获得的皮肤会显示在这里。</value></data>
+<data name="SF9D49F1BE927EB0E" xml:space="preserve"><value>带锁的皮肤你还没有在 Moment Player 中获得。在那边从战利品箱开出后，这里也会出现。</value></data>
+<data name="S45A98AE4E11E68F1" xml:space="preserve"><value>来自 Moment Player 的史诗皮肤：所有窗口、菜单和输入框使用{0}，替代 Windows 主题。</value></data>
+<data name="SF9BC44B2981421A7" xml:space="preserve"><value>来自 Moment Player 的传说皮肤：所有窗口、菜单和输入框使用{0}，替代 Windows 主题。</value></data>
+<data name="S8076FEA7CEDA2953" xml:space="preserve"><value>海洋</value></data>
+<data name="S504B5DBFE32BD215" xml:space="preserve"><value>像素</value></data>
+<data name="SCF9108B7C0C02D22" xml:space="preserve"><value>等离子</value></data>
+<data name="S771D12B9E4D95F3A" xml:space="preserve"><value>风暴</value></data>
+<data name="SB2355C002B5B524B" xml:space="preserve"><value>熔岩</value></data>
+<data name="S258826E3A86426CD" xml:space="preserve"><value>故障</value></data>
+<data name="S3FB83FA8D7A33208" xml:space="preserve"><value>极光</value></data>
+<data name="SAE05EE6D88183A37" xml:space="preserve"><value>仪式</value></data>
+<data name="S95A993FE255E28C3" xml:space="preserve"><value>磁流体</value></data>
+<data name="S1C5F960D02BAB8C4" xml:space="preserve"><value>太阳风</value></data>
+<data name="S2BA2BA334A096552" xml:space="preserve"><value>冰冻圈</value></data>
+<data name="S534A97517B661D9A" xml:space="preserve"><value>银河</value></data>
+<data name="S1F24FF410D22CF4A" xml:space="preserve"><value>灵魂</value></data>
+<data name="S597B757E281F2270" xml:space="preserve"><value>棱镜</value></data>
+<data name="S0C7EB3E35E041E12" xml:space="preserve"><value>深色铅条、彩色玻璃与金色</value></data>
+<data name="S4179E25DC2511D35" xml:space="preserve"><value>层层波浪、泡沫与水面波光</value></data>
+<data name="S666EB5D0F378BB64" xml:space="preserve"><value>抖动处理的蓝色像素与流动的数据包</value></data>
+<data name="S5645A7CA69833EEF" xml:space="preserve"><value>紫色薄雾中的等离子流</value></data>
+<data name="S46689976F5DB6759" xml:space="preserve"><value>铅灰色乌云与闪电</value></data>
+<data name="S9EBAC10813B52BF2" xml:space="preserve"><value>冷却熔岩的硬壳与炽热裂缝</value></data>
+<data name="SB4462759E6A786CE" xml:space="preserve"><value>错乱的信号、青色与品红色干扰</value></data>
+<data name="S3D457E049031E951" xml:space="preserve"><value>群山之上的极光帷幕</value></data>
+<data name="S433BC5C4FAF659AE" xml:space="preserve"><value>石榴红板片、印章与丝绸褶皱</value></data>
+<data name="SDA81AE5A2797CE51" xml:space="preserve"><value>黑色磁流体尖刺与油膜光泽</value></data>
+<data name="S1282EFC191946462" xml:space="preserve"><value>日珥与太阳火舌</value></data>
+<data name="S0707CE48B3A0E775" xml:space="preserve"><value>钴蓝与天蓝的冰晶切面</value></data>
+<data name="S0B80AF91AB58D966" xml:space="preserve"><value>星云、尘埃带与星星</value></data>
+<data name="S0052E606053866A1" xml:space="preserve"><value>菱形网格与青绿色波浪</value></data>
+<data name="S121D1FAC3FE6E8E8" xml:space="preserve"><value>低多边形切面与彩虹光泽</value></data>
+  <data name="S1987003A71EF2305" xml:space="preserve">
+    <value>选择相似图片</value>
+    <comment>Выбрать похожие</comment>
+  </data>
+  <data name="SB143A9136D1378E2" xml:space="preserve">
+    <value>相似图片已排在顶部。Shift+滚轮继续选取，单击取消选择。Ctrl+Enter 全部粘贴。</value>
+    <comment>Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все.</comment>
+  </data>
+  <data name="SFAEC7970C11FAEF3" xml:space="preserve">
+    <value>单击选择或取消选择。Shift+滚轮连续选择多张。Ctrl+Enter 全部粘贴，Esc 取消。</value>
+    <comment>Клик — выбрать или снять отметку. Shift+колесо — несколько подряд. Ctrl+Enter — вставить все. Esc — отменить.</comment>
+  </data>
+  <data name="SB5E798E86B1A46E7" xml:space="preserve">
+    <value>全部复制</value>
+    <comment>Копировать все</comment>
+  </data>
+  <data name="S0F75D6BCFA794E7F" xml:space="preserve">
+    <value>全部粘贴</value>
+    <comment>Вставить все</comment>
+  </data>
+  <data name="S80E7418398004CCC" xml:space="preserve">
+    <value>仅显示已选</value>
+    <comment>Только выбранные</comment>
+  </data>
+  <data name="S8BCD241DDF5BB137" xml:space="preserve">
+    <value>取消选择</value>
+    <comment>Снять выбор</comment>
+  </data>
+  <data name="S1AA05CECC2E2FCB6" xml:space="preserve">
+    <value>Alt+单击标记，Shift+单击选择范围，Shift+滚轮连续选择多个。Ctrl+C 全部复制，Ctrl+Enter 全部粘贴，Esc 取消选择。</value>
+    <comment>Alt+клик — отметить, Shift+клик — диапазон, Shift+колесо — несколько подряд. Ctrl+C — копировать все, Ctrl+Enter — вставить все, Esc — снять выбор.</comment>
+  </data>
+  <data name="S5CBB3E341D21E29A" xml:space="preserve">
+    <value>悬停阅读 · 点击选择 · Alt+单击标记图片</value>
+    <comment>Наведите для чтения · Нажмите для выбора · Alt+клик — отметить картинку</comment>
+  </data>
+  <data name="SA1561A6DF5F1443D" xml:space="preserve">
+    <value>不透明度</value>
+    <comment>Непрозрачность</comment>
+  </data>
+  <data name="SCBA59952DD7B92A2" xml:space="preserve">
+    <value>点击穿透</value>
+    <comment>Клики насквозь</comment>
+  </data>
   <data name="S2C737CBB7CC55F85" xml:space="preserve">
     <value>平假名</value>
     <comment>Хирагана</comment>
@@ -2484,4 +2573,10 @@
     <value>字母</value>
     <comment>Чамо</comment>
   </data>
+  <data name="S238908D99AB6952E" xml:space="preserve"><value>秘密</value></data>
+  <data name="S03BA6811D18B6283" xml:space="preserve"><value>未解锁的皮肤</value></data>
+  <data name="SC9D19DF9ECD9CE50" xml:space="preserve"><value>Moment Player 的秘密皮肤。在那里获得后，这里也会解锁。</value></data>
+  <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player 的秘密皮肤：{0}，覆盖所有窗口、菜单和输入框。替换 Windows 主题。</value></data>
+  <data name="SF7802317A282595F" xml:space="preserve"><value>类星体</value></data>
+  <data name="SAE3D250E8701BF23" xml:space="preserve"><value>螺旋坠入类星体的气体与被透镜弯曲的星光</value></data>
 </root>

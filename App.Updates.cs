@@ -28,9 +28,15 @@ public partial class App
             }
             catch (Exception ex) { Notify(InfoKind.Caution, UiText.T("Настройка не сохранена."), ex.Message); }
         };
-        _updater.Changed += () => _panel.SetUpdateStatus(
-            (_autoUpdateFailed ? UiText.T("Автоустановка приостановлена после ошибки. ") : "") + _updater.Status,
-            _updater.Ready != null, _updater.Busy || _installingUpdate);
+        _updater.Changed += () =>
+        {
+            _panel.SetUpdateStatus(
+                (_autoUpdateFailed ? UiText.T("Автоустановка приостановлена после ошибки. ") : "") + _updater.Status,
+                _updater.Ready != null, _updater.Busy || _installingUpdate);
+            // Отсчёт тишины нужен только пока пакет ждёт установки: без него таймер каждые 5 с зря обходил всю историю.
+            if (_updater.Ready == null) _updateIdleTimer.Stop();
+            else if (!_updateIdleTimer.IsEnabled) { _updateHiddenSince = DateTime.UtcNow; _updateIdleTimer.Start(); }
+        };
         _panel.UpdateRequested += async () =>
         {
             if (_updater.Ready == null) await _updater.CheckAsync();
@@ -39,9 +45,9 @@ public partial class App
         _updateTimer.Tick += async (_, _) => { if (!_installingUpdate) await _updater.CheckAsync(); };
         _updateIdleTimer.Tick += async (_, _) =>
         {
+            if (!_panel.AutoUpdate || _autoUpdateFailed || _updater.Ready == null) return;
             if (_panel.IsVisible || UpdateOperationActive) _updateHiddenSince = DateTime.UtcNow;
-            if (_panel.AutoUpdate && !_autoUpdateFailed && _updater.Ready != null && !_updater.Busy &&
-                !_panel.IsVisible && !UpdateOperationActive && DateTime.UtcNow - _updateHiddenSince >= TimeSpan.FromSeconds(30))
+            else if (!_updater.Busy && DateTime.UtcNow - _updateHiddenSince >= TimeSpan.FromSeconds(30))
                 await InstallUpdateAsync(automatic: true);
         };
         string error = Path.Combine(DataDir, "updates", "install-error.txt");
@@ -51,7 +57,6 @@ public partial class App
             _panel.SetUpdateStatus(UiText.T("Предыдущее обновление не установилось. Проверьте вручную; подробности в updates/install-error.txt."), false, false);
         }
         _updateTimer.Start();
-        _updateIdleTimer.Start();
         _ = _updater.CheckAsync();
     }
 

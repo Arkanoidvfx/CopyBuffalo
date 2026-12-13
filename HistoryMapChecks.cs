@@ -39,6 +39,7 @@ internal sealed partial class HistoryMapWindow
         check(!secret.Matches("secret", null, null, null, null, false), "sensitive contents excluded from search");
         anchor.LastUsedAt = snap.Used;
         PanelWindow.CheckSearchPaste(directory, check);
+        CheckPanelSelection(directory, check);
         var window = new HistoryMapWindow(store);
         void Pump(Func<bool> complete)
         {
@@ -198,6 +199,15 @@ internal sealed partial class HistoryMapWindow
             check(System.Windows.Clipboard.GetText() == anchor.Text, "explicit map copy writes text without pasting");
             var cancelled = Paster.SetClipboardAsync(a, false, store.ImagesDir, () => false); Pump(() => cancelled.IsCompleted);
             check(cancelled.IsCanceled && System.Windows.Clipboard.GetText() == anchor.Text, "cancelled copy leaves clipboard intact");
+            var pasteTemp = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "ArkCopyBuffer")).FullName;
+            var previousFolders = Directory.GetDirectories(pasteTemp).ToHashSet();
+            var attachment = new ClipItem { ImageHash = "paste-cancellation", MediaKind = "text", FileName = "cancel.txt" };
+            ImageFiles.WriteMedia(store.ImagesDir, attachment.ImageHash, "synthetic"u8.ToArray(), null);
+            int currentChecks = 0;
+            var cancelledFile = Paster.SetClipboardAsync(attachment, false, store.ImagesDir, () => ++currentChecks == 1);
+            Pump(() => cancelledFile.IsCompleted);
+            check(cancelledFile.IsCanceled && currentChecks == 2 && previousFolders.SetEquals(Directory.GetDirectories(pasteTemp))
+                && Clipboard.GetText() == anchor.Text, "cancelling after file preparation removes its decrypted staging directory");
             var original = new ClipItem { Text = "ЯС42-000839", Html = "<b>ЯС42-000839</b>" };
             var rule = new PasteReplacement(true, "-", "вн");
             Paster.SetClipboardAsync(original, false, store.ImagesDir, textOverride: rule.For(original)).GetAwaiter().GetResult();
@@ -217,13 +227,23 @@ internal sealed partial class HistoryMapWindow
                 "Ctrl+V replacement rewrites the clipboard per app from the original text and leaves its own windows alone");
             // Служба истории Windows меняет номер буфера без нового копирования: повторная запись того же содержимого.
             CtrlVReplacement.Prepare(profiles, mapHwnd);
-            Paster.CopyText(Clipboard.GetText(), excludeFromHistory: true);
+            Clipboard.SetDataObject(Paster.TextClipboard(Clipboard.GetText(), excludeFromHistory: true), copy: true);
             CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
             string afterDrift = Clipboard.GetText();
-            Paster.CopyText(afterDrift, excludeFromHistory: true);
+            Clipboard.SetDataObject(Paster.TextClipboard(afterDrift, excludeFromHistory: true), copy: true);
             CtrlVReplacement.Prepare(profiles, mapHwnd);
             check(afterDrift == common && Clipboard.GetText() == own,
                 "Ctrl+V replacement keeps the original when the clipboard sequence moves without a new copy");
+            Clipboard.SetDataObject(Paster.TextClipboard(own, excludeFromHistory: true, sensitive: true), copy: true);
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            check(Clipboard.GetText() == own && ClipboardWatcher.Sensitive(Clipboard.GetDataObject()!),
+                "Ctrl+V preserves a newly marked sensitive copy that matches the previous replacement");
+            Paster.CopyText("ЯС42зв0321312");
+            CtrlVReplacement.Prepare(profiles, mapHwnd);
+            Paster.CopyText(own, excludeFromHistory: true);
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            check(Clipboard.GetText() == own,
+                "Ctrl+V respects a fresh application copy whose text matches an earlier replacement");
             Paster.CopyText("nothing to replace");
             CtrlVReplacement.Prepare(profiles, mapHwnd);
             check(Clipboard.GetText() == "nothing to replace", "Ctrl+V replacement leaves unmatched clipboard text untouched");
@@ -235,8 +255,8 @@ internal sealed partial class HistoryMapWindow
             check(Clipboard.GetText() == cleanText && padded.Text == paddedText
                 && !trimmedData.GetDataPresent(DataFormats.Html, false) && !trimmedData.GetDataPresent(DataFormats.Rtf, false),
                 "history paste removes trailing Unicode whitespace without changing indentation, internal line breaks or the saved clip");
-            check((string)Paster.TextClipboard(paddedText).GetData(DataFormats.UnicodeText) == cleanText
-                && (string)Paster.TextClipboard(paddedText, sensitive: true).GetData(DataFormats.UnicodeText) == paddedText
+            check(Equals(Paster.TextClipboard(paddedText).GetData(DataFormats.UnicodeText), cleanText)
+                && Equals(Paster.TextClipboard(paddedText, sensitive: true).GetData(DataFormats.UnicodeText), paddedText)
                 && Paster.TrimTrailingWhitespace(" \t") == " \t", "plain copy cleans text and preserves passwords and standalone whitespace");
             check(ClipStack.Plan([padded, new ClipItem { Text = "next\t" }]).Single().Text == cleanText + "\r\n\r\nnext",
                 "stack paste removes trailing whitespace from each clip before joining them");
@@ -306,9 +326,20 @@ internal sealed partial class HistoryMapWindow
             check(window.invalid.Contains(anchor.Id) && !window.copy.IsEnabled && window.preview.Text == "", "content edit revokes preview and copy");
             check(!window.results.Items.Cast<MapEntry>().Any(e => e.Id == anchor.Id), "invalidated content removed from search list");
             window.RefreshSnapshot(); Pump(() => window.nodes.Length == 28);
+            window.search.Text = "revision 57"; window.debounce.Stop();
+            var pendingSearch = window.Filter();
             anchor.SourceApp = "Updated source"; window.StoreChanged();
             check(!window.copy.IsEnabled && window.preview.Text.Length == 0, "source change invalidates stale context");
+            var survivingNodes = window.nodes;
+            window.StoreChanged();
+            check(ReferenceEquals(survivingNodes, window.nodes), "a repeated change notification preserves unaffected rows");
+            Pump(() => pendingSearch.IsCompleted);
+            pendingSearch.GetAwaiter().GetResult();
+            check(window.appliedQuery == "revision 57" && window.nodes.Length == 1 && window.nodes[0].Entry.Id == longNote.Id,
+                "an edit during a pending search keeps the new search and revokes the stale row");
+            window.search.Clear(); window.debounce.Stop();
             window.RefreshSnapshot(); Pump(() => window.nodes.Length == 28);
+            window.Select(anchor.Id);
             anchor.IsSensitive = true;
             check(!window.copy.IsEnabled && window.picture.Source == null && window.preview.Text.Length == 0, "sensitivity change revokes cached preview immediately");
             window.RefreshSnapshot(); Pump(() => window.nodes.Length == 28);
@@ -326,6 +357,22 @@ internal sealed partial class HistoryMapWindow
             check(window.nodes.Select(n => n.Position.Y).Distinct().Count() > 1, "nearby entries occupy distinct positions around the timeline");
             check(window.nodes.Zip(window.nodes.Skip(1)).All(p => p.First.Position.X < p.Second.Position.X), "earlier entries remain left of later entries");
             check(window.nodes.Zip(window.nodes.Skip(1)).All(p => p.Second.Position.X - p.First.Position.X >= 280), "neighboring cards do not overlap");
+            var continuous = window.nodes;
+            window.nodes = continuous.Where((_, i) => i % 7 != 0).ToArray();
+            bool visibleMatches = true;
+            foreach (var zoom in new[] { .25, .49, .55, 1.0, 2.5 })
+            {
+                window.scale = zoom;
+                double middle = window.ScreenRect(window.nodes[2300]).Right;
+                foreach (double left in new[] { -5000, middle, middle + 1, window.ScreenRect(window.nodes[^1]).Right + 1 })
+                {
+                    var (first, end) = window.VisibleColumns(left, left + 800);
+                    var expected = window.nodes.Where(n => window.ScreenRect(n).Right >= left && window.ScreenRect(n).Left <= left + 800);
+                    visibleMatches &= end - first < 32 && window.nodes[first..end].SequenceEqual(expected);
+                }
+            }
+            check(visibleMatches, "viewport lookup agrees with a full scan across zoom levels, missing cards and map edges");
+            window.nodes = continuous;
             window.overview = true; window.Fit(); window.UpdateLayout();
             check(window.canvas.Children.OfType<System.Windows.Controls.Button>().Count() == large.Select(e => e.Date(false).Date).Distinct().Count(), "day overview aggregates every local day into one reachable cluster");
             window.nodes = HistoryMap.Layout(large.Select((e, i) => e with { Used = time.AddDays(i) }), false); window.Fit();

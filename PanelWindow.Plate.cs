@@ -72,7 +72,7 @@ sealed class PlateMotion
 /// <summary>Наклон всей панели шейдером (Assets/Vfx/Plate.hlsl). Разметка не пересчитывается.</summary>
 sealed class PlateEffect : ShaderEffect
 {
-    const double TiltPerDip = 8e-5, FlareMost = 0.018, SheenMost = 0.02;
+    const double TiltPerDip = 4e-5, FlareMost = 0.018, SheenMost = 0.02;
     static readonly PixelShader Shader = Load();
     static PixelShader Load()
     {
@@ -301,17 +301,25 @@ partial class PanelWindow
         shape.Children.Add(new Rectangle { Margin = new Thickness(-40), Fill = Brushes.Transparent });
         shape.Children.Add(new Rectangle { Fill = Brushes.Red });
         var effect = new PlateEffect(40);
-        effect.Hold(new Point(0.5, 0.5), 0);
-        effect.Show(new Size(200, 200), new Vector(8, 0), default, sheen: false);
         shape.Effect = effect;
         var host = new Border { Child = shape };
-        host.Measure(new Size(300, 300)); host.Arrange(new Rect(0, 0, 300, 300)); host.UpdateLayout();
-        var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(300, 300, 96, 96, PixelFormats.Pbgra32);
-        picture.Render(host);
         var pixels = new byte[300 * 300 * 4];
-        picture.CopyPixels(pixels, 300 * 4, 0);
+        void Render(Point grab, Vector tilt)
+        {
+            effect.Hold(grab, 0);
+            effect.Show(new Size(200, 200), tilt, default, sheen: false);
+            host.Measure(new Size(300, 300)); host.Arrange(new Rect(0, 0, 300, 300)); host.UpdateLayout();
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(300, 300, 96, 96, PixelFormats.Pbgra32);
+            picture.Render(host);
+            picture.CopyPixels(pixels, 300 * 4, 0);
+        }
         int Height(int x) => Enumerable.Range(0, 300).Count(y => pixels[(y * 300 + x) * 4 + 2] > 128);
+        Render(new Point(0.5, 0.5), new Vector(16, 0));
         int left = Height(60), middle = Height(150), far = Height(236);
         check(left > middle + 4 && middle > far + 4 && Math.Abs(left + far - 2 * middle) < 8, $"плита: шейдер наклоняет в перспективе, {left} > {middle} > {far}");
+        // Несут за шапку вниз: раньше вся панель уходила вдаль и становилась меньше.
+        Render(new Point(0.5, 0.03), new Vector(0, 16));
+        int carried = Height(150);
+        check(Math.Abs(carried - 200) <= 2, $"плита: несомая за шапку панель не уменьшается, высота {carried} из 200");
     }
 }

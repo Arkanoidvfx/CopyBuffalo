@@ -49,6 +49,43 @@ partial class PanelWindow
             panel._seriesDragItem = images[0];
             panel.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = PreviewMouseLeftButtonDownEvent });
             check(panel._seriesDragItem == null, "серия: новый клик сбрасывает прежний источник перетаскивания");
+
+            // Список выбора: новые сверху, images[4] … images[0].
+            panel.ToggleSeriesItem(images[3]);
+            int stackPastes = 0;
+            panel.StackPasteRequested += _ => stackPastes++;
+            check(panel.OpenStack() == false, "выбор + Shift: скрытая панель жест не начинает");
+            panel.BeginStack(); panel._stackWatch.Stop();
+            check(panel._stackIntoSeries && panel.StackBar.Visibility == Visibility.Collapsed && panel.KeyHints.Visibility == Visibility.Collapsed,
+                "выбор + Shift+колесо: своя подсказка стопки не появляется");
+            panel.GrowStack(images[3]);
+            panel.GrowStack(null);
+            check(panel._seriesQueue.SequenceEqual([images[1], images[2], images[3]]),
+                "выбор + Shift+колесо: под курсором уже отмеченная, щелчки отмечают следующие вниз");
+            panel.ShrinkStack();
+            check(!images[1].InSeries && images[2].InSeries && images[3].InSeries, "выбор + Shift+колесо: обратный щелчок снимает только свою отметку");
+            panel.CommitStack();
+            check(stackPastes == 0 && panel.SeriesActive && !panel._stackOpen && !panel._stackIntoSeries && images[2].InSeries
+                && panel.KeyHints.Visibility == Visibility.Collapsed, "выбор + Shift: отпущенный Shift ничего не вставляет, отметки остаются");
+            panel.BeginStack(); panel._stackWatch.Stop();
+            panel.ShrinkStack(); panel.GrowStack(images[0]); panel.ToggleStack(images[0]);
+            check(panel._stack.Count == 0 && images[0].InSeries, "выбор + Shift: клик отметку не переключает второй раз, это делает сам выбор");
+            panel.CloseStack();
+            panel.EndImageSeries();
+
+            var ranked = ImageSimilarity.Rank(store.ImagesDir, images[0], images);
+            check(ranked.Count == 5 && ranked[images[0].ImageHash!] == 0 && images.Skip(1).All(i => ranked[i.ImageHash!] > ImageSimilarity.Threshold),
+                "похожие: сама картинка на нуле, другие цвета дальше порога");
+            var flat = new byte[768];
+            check(ImageSimilarity.Distance(flat, 1, flat, 1) == 0 && Math.Abs(ImageSimilarity.Distance(flat, 1, flat, Math.E) - 0.1) < 1e-9
+                && ImageSimilarity.Distance(flat, 1, Enumerable.Repeat((byte)255, 768).ToArray(), 1) == 1, "похожие: цвет от 0 до 1, пропорции добавляют до 0,1");
+            panel.ApplySimilar(images[0], new() { [images[0].ImageHash!] = 0, [images[2].ImageHash!] = 0.05, [images[4].ImageHash!] = 0.3 });
+            check(panel.List.Items.Cast<ClipItem>().SequenceEqual([images[0], images[2], images[4], images[3], images[1]])
+                && panel._seriesQueue.SequenceEqual([images[0], images[2]])
+                && panel.SeriesHint.Text == UiText.T("Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все."),
+                "похожие: сверху по сходству, близкие отмечены, остальные ниже по свежести");
+            panel.EndImageSeries();
+            check(panel._similarRank == null && panel.List.Items.Cast<ClipItem>().First() == images[4], "похожие: конец выбора возвращает обычный порядок");
             panel.EndImageSeries();
             panel.RenderSeriesPreview("alt-selection-default.png", check);
             int ordinaryRequests = 0;

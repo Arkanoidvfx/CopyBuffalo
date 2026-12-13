@@ -45,8 +45,9 @@ partial class PanelWindow
     void CloseSettingsHistory(bool restoreFocus = true)
     {
         if (!PickingSettingsHistory) return;
-        _settingsHistory = null;
         SettingsHistoryList.ItemsSource = null;
+        _settingsHistory?.DetachFromSourceCollection(); // иначе каждое открытие списка оставляло бы подписчика на Items
+        _settingsHistory = null;
         SettingsHistorySearch.Clear();
         SettingsHistoryStatus.Text = "";
         SettingsHistoryPicker.Visibility = Visibility.Collapsed;

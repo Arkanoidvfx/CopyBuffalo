@@ -11,6 +11,7 @@ partial class PanelWindow
     readonly DispatcherTimer _vfxTimer = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
     readonly Stopwatch _vfxClock = new();
     BitmapSource[]? _vfxFrames;
+    uint[]? _vfxFlame; // палитра, в которую перекрашены кадры: у скинов из Moment Player своё пламя
     VfxWindow? _vfxWindow;
     bool _vfxReady;
     int _vfxVersion;
@@ -25,7 +26,7 @@ partial class PanelWindow
     {
         _vfxReady = true;
         _vfxTimer.Tick += (_, _) => DrawVfxFrame();
-        IsVisibleChanged += (_, _) => RefreshVfx();
+        IsVisibleChanged += (_, _) => { RefreshVfx(); RefreshLiveEdge(); };
         LocationChanged += (_, _) => { if (_vfxWindow?.IsVisible == true) AlignVfx(); };
         SizeChanged += (_, _) => { if (_vfxWindow?.IsVisible == true) AlignVfx(); };
         Closed += (_, _) =>
@@ -39,7 +40,7 @@ partial class PanelWindow
         };
         VfxToggle.Checked += AnimateSwitch;
         VfxToggle.Unchecked += AnimateSwitch;
-        foreach (var toggle in new[] { ReactionToggle, ShardsToggle, SkinToggle })
+        foreach (var toggle in new[] { ReactionToggle, ShardsToggle })
         {
             toggle.Checked += AnimateSwitch;
             toggle.Unchecked += AnimateSwitch;
@@ -52,16 +53,13 @@ partial class PanelWindow
     /// <summary>Реакция на движение и скин «Осколки».</summary>
     public event Action<bool, bool>? VfxExtrasChanged;
 
-    public bool SkinEnabled { get => SkinToggle.IsChecked == true; set => SkinToggle.IsChecked = value; }
-    public event Action<bool>? SkinChanged;
-
-    void Skin_Changed(object sender, RoutedEventArgs e)
+    /// <summary>Тема или скин сменились: осколки перекрашиваются, пламя меняет палитру, превью скинов перерисовываются.</summary>
+    internal void RefreshSkin()
     {
-        if (_vfxReady && SkinEnabled != Skin.On) SkinChanged?.Invoke(SkinEnabled);
+        RefreshShards();
+        if (!ReferenceEquals(_vfxFlame, NetherBorder.Flame(Skin.Kind))) { _vfxFrames = null; VfxPreview.Frame = null; RefreshVfx(); } // и пока кадры старого скина ещё грузятся: RefreshVfx сменит версию, их загрузка не применится
+        if (LookSettingsView.Visibility == Visibility.Visible) RefreshSkinChoices();
     }
-
-    /// <summary>Тема или скин сменились: осколки перекрашиваются.</summary>
-    internal void RefreshSkin() => RefreshShards();
 
     void VfxExtras_Changed(object sender, RoutedEventArgs e)
     {
@@ -86,7 +84,7 @@ partial class PanelWindow
         if (!on) return;
         var overlay = VfxOverlay();
         overlay.Shards.Visibility = Visibility.Visible;
-        overlay.Shards.Paint(Skin.ColorOf(FindResource("WindowSurface")), Skin.ColorOf(FindResource("PinGlow")));
+        overlay.Shards.Paint(Skin.ColorOf(FindResource("WindowSurface")), Skin.ColorOf(FindResource("PinGlow")), Skin.Kind);
         AlignVfx();
         if (overlay.IsVisible) return;
         overlay.Flame.Visibility = Visibility.Collapsed;
@@ -133,9 +131,10 @@ partial class PanelWindow
             if (_vfxFrames == null)
             {
                 VfxStatus.Text = UiText.T("Загрузка эффекта…");
-                var frames = await NetherBorder.Frames.Value;
+                var flame = NetherBorder.Flame(Skin.Kind);
+                var frames = await NetherBorder.FramesFor(Skin.Kind);
                 if (version != _vfxVersion || !_vfxReady || !IsVisible || !VfxEnabled) return;
-                _vfxFrames = frames;
+                (_vfxFrames, _vfxFlame) = (frames, flame);
             }
             if (KeepOpen)
             {

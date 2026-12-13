@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ArkCopyBuffer;
@@ -139,6 +140,9 @@ partial class PanelWindow
 
     void CheckHoverSuppression(Action<bool, string> check)
     {
+        var portrait = BitmapSource.Create(80, 110, 96, 96, PixelFormats.Gray8, null, new byte[80 * 110], 80);
+        check(ZoomBox(portrait, 3) is var (w, h) && Math.Abs(w - 360 * 80 / 110.0) < 0.01 && Math.Abs(h - 360) < 0.01
+            && ZoomBox(null, 3) == (780, 360), "hover zoom: preview box fits the picture's aspect, no transparent letterbox to push off-screen");
         var tip = new ToolTip { Content = new Image() };
         var target = new Image { ToolTip = tip };
         var progress = new Border { Name = "ZoomProgress", Visibility = Visibility.Collapsed, RenderTransform = new ScaleTransform(0, 1) };

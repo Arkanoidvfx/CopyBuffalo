@@ -36,6 +36,7 @@ internal sealed partial class HistoryMapWindow : Window
     readonly HashSet<ClipItem> observed = [];
     readonly HashSet<Guid> invalid = [];
     MapEntry[] snapshot = [];
+    Dictionary<Guid, MapEntry> snapshotById = [];
     MapNode[] nodes = [];
     Guid original, selected;
     int queryVersion, copyVersion, previewVersion;
@@ -50,9 +51,9 @@ internal sealed partial class HistoryMapWindow : Window
     System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(UiText.Language);
     Brush Brush(string key) => (Brush)FindResource(key);
 
-    public HistoryMapWindow(HistoryStore store)
+    public HistoryMapWindow(HistoryStore store, PanelWindow? panel = null)
     {
-        this.store = store;
+        this.store = store; this.panel = panel;
         Title = T("Карта истории"); Width = 1280; Height = 820;
         MinWidth = 640; MinHeight = 480; UseLayoutRounding = true;
         SetResourceReference(BackgroundProperty, "WindowSurface");
@@ -78,7 +79,7 @@ internal sealed partial class HistoryMapWindow : Window
         search.Width = 228; search.Margin = new Thickness(16, 4, 8, 4); search.Style = (Style)FindResource("SearchBox"); search.Tag = T("Поиск в истории");
         AutomationProperties.SetName(search, T("Поиск в истории")); header.Children.Add(search);
         filtersToggle = Button("Фильтры", () => { toolbar.Visibility = toolbar.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; }); header.Children.Add(filtersToggle);
-        clearFilters = Button("Сбросить фильтры", () => { groupHistory.Clear(); overview = false; updating = true; search.Clear(); calendar.SelectedDates.Clear(); sources.SelectedIndex = kinds.SelectedIndex = 0; updating = false; Schedule(); }); clearFilters.Visibility = Visibility.Collapsed; header.Children.Add(clearFilters);
+        clearFilters = Button("Сбросить фильтры", () => { groupHistory.Clear(); overview = false; marksOnly = false; UpdateSelectionBar(); updating = true; search.Clear(); calendar.SelectedDates.Clear(); sources.SelectedIndex = kinds.SelectedIndex = 0; updating = false; Schedule(); }); clearFilters.Visibility = Visibility.Collapsed; header.Children.Add(clearFilters);
         toolbar.Children.Add(SelectorButton(sources, "Последний источник"));
         toolbar.Children.Add(SelectorButton(kinds, "Тип"));
         toolbar.Children.Add(SelectorButton(mode, "Дата записи"));
@@ -127,6 +128,7 @@ internal sealed partial class HistoryMapWindow : Window
         steps.Children.Add(previousEntry); steps.Children.Add(positionLabel); steps.Children.Add(nextEntry);
         DockPanel.SetDock(steps, Dock.Left); navigation.Children.Add(steps);
         toolSurface.HorizontalAlignment = HorizontalAlignment.Right; navigation.Children.Add(toolSurface);
+        BuildSelection(navigation);
         root.RowDefinitions.Add(new() { Height = GridLength.Auto }); Grid.SetRow(navigation, 3); root.Children.Add(navigation);
         AutomationProperties.SetName(canvas, T("Карта истории")); AutomationProperties.SetName(results, T("Результаты поиска"));
         inspector.Margin = new Thickness(18, 0, 0, 0); var inspectorScroll = new ScrollViewer { Content = inspector, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(inspectorScroll, 2); body.Children.Add(inspectorScroll);
@@ -144,7 +146,10 @@ internal sealed partial class HistoryMapWindow : Window
         results.MouseDoubleClick += (_, _) => CenterOn(selected);
         debounce.Tick += async (_, _) => { debounce.Stop(); await Filter(); };
         canvas.SizeChanged += (_, e) => { offset += new Vector((e.NewSize.Width - e.PreviousSize.Width) / 2, (e.NewSize.Height - e.PreviousSize.Height) / 2); Draw(); }; SizeChanged += (_, _) => ResizePanes();
-        canvas.MouseWheel += (_, e) => { Zoom(scale * (e.Delta > 0 ? 1.2 : 1 / 1.2), e.GetPosition(canvas), pointerTarget: true); e.Handled = true; };
+        canvas.MouseWheel += (_, e) =>
+        {
+            if (panel != null && !overview && Keyboard.Modifiers == ModifierKeys.Shift) { WheelMark(NodeAt(e.GetPosition(canvas))?.Entry.Id, e.Delta < 0 ? 1 : -1); e.Handled = true; return; }
+            Zoom(scale * (e.Delta > 0 ? 1.2 : 1 / 1.2), e.GetPosition(canvas), pointerTarget: true); e.Handled = true; };
         canvas.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource != canvas) return; canvas.Focus(); if (overview) return; drag = e.GetPosition(canvas); canvas.CaptureMouse(); e.Handled = true; };
         canvas.MouseMove += (_, e) =>
         {
@@ -153,6 +158,7 @@ internal sealed partial class HistoryMapWindow : Window
             offset += p - drag; drag = p; Draw();
         };
         canvas.MouseLeftButtonUp += (_, _) => canvas.ReleaseMouseCapture();
+        PreviewKeyDown += SelectionKey; PreviewKeyUp += SelectionKeyUp; // раньше общих клавиш: Esc сначала снимает отметки
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { search.Focus(); search.SelectAll(); e.Handled = true; }
@@ -220,26 +226,57 @@ internal sealed partial class HistoryMapWindow : Window
         foreach (var old in observed.Where(i => !live.Contains(i)).ToArray()) { old.PropertyChanged -= ItemChanged; observed.Remove(old); }
         foreach (var i in store.Items) if (observed.Add(i)) i.PropertyChanged += ItemChanged;
     }
-    void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) { Observe(); StoreChanged(); }
-    void ItemChanged(object? sender, PropertyChangedEventArgs e) => StoreChanged();
+    void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Reset) Observe();
+        else if (e.Action != NotifyCollectionChangedAction.Move)
+        {
+            if (e.OldItems != null)
+                foreach (ClipItem item in e.OldItems) if (observed.Remove(item)) item.PropertyChanged -= ItemChanged;
+            if (e.NewItems != null)
+                foreach (ClipItem item in e.NewItems) if (observed.Add(item)) item.PropertyChanged += ItemChanged;
+        }
+        StoreChanged();
+    }
+    void ItemChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is ClipItem item && snapshotById.TryGetValue(item.Id, out var entry)
+            && !entry.ContentMatches(item) && invalid.Add(item.Id))
+        {
+            RemoveStaleNodes();
+            ShowRefresh();
+        }
+    }
     void StoreChanged()
     {
         if (closed) return;
         var live = store.Items.ToDictionary(i => i.Id);
-        var removed = snapshot.Where(e => !live.ContainsKey(e.Id)).Select(e => e.Id).ToHashSet();
-        foreach (var entry in snapshot) if (live.TryGetValue(entry.Id, out var i) && !entry.ContentMatches(i)) invalid.Add(entry.Id);
-        if (removed.Count > 0 || invalid.Count > 0)
+        bool changed = false, removed = false;
+        foreach (var entry in snapshot)
         {
-            ClearMapThumbnails();
-            queryVersion++; copyVersion++; previewVersion++;
-            snapshot = snapshot.Where(e => !removed.Contains(e.Id)).ToArray();
-            nodes = nodes.Where(n => !removed.Contains(n.Entry.Id)).ToArray();
-            nodes = nodes.Where(n => !invalid.Contains(n.Entry.Id)).ToArray();
-            updating = true; results.ItemsSource = nodes.Select(n => n.Entry).ToArray(); results.SelectedItem = nodes.FirstOrDefault(n => n.Entry.Id == selected)?.Entry; updating = false;
-            if (removed.Contains(selected) || invalid.Contains(selected)) ClearPreview();
-            UpdateCounts(); Draw();
+            if (!live.TryGetValue(entry.Id, out var item)) { snapshotById.Remove(entry.Id); removed = true; }
+            else if (!entry.ContentMatches(item)) changed |= invalid.Add(entry.Id);
         }
+        if (removed) snapshot = snapshot.Where(e => snapshotById.ContainsKey(e.Id)).ToArray();
+        if (removed || changed) RemoveStaleNodes();
         home.IsEnabled = live.ContainsKey(original);
+        ShowRefresh();
+    }
+    bool CurrentEntry(MapEntry entry) => snapshotById.TryGetValue(entry.Id, out var current)
+        && ReferenceEquals(entry, current) && !invalid.Contains(entry.Id);
+    void RemoveStaleNodes()
+    {
+        ClearMapThumbnails();
+        nodes = nodes.Where(n => CurrentEntry(n.Entry)).ToArray();
+        updating = true; results.ItemsSource = nodes.Select(n => n.Entry).ToArray(); results.SelectedItem = nodes.FirstOrDefault(n => n.Entry.Id == selected)?.Entry; updating = false;
+        if (!snapshotById.ContainsKey(selected) || invalid.Contains(selected))
+        {
+            copyVersion++; previewVersion++; ClearPreview();
+        }
+        UpdateCounts(); Draw();
+    }
+    void ShowRefresh()
+    {
         refresh.Content = T("Есть изменения");
         refresh.Visibility = Visibility.Visible;
     }
@@ -248,9 +285,9 @@ internal sealed partial class HistoryMapWindow : Window
         ClearMapThumbnails();
         copyVersion++; previewVersion++; invalid.Clear();
         snapshot = store.Items.Select(MapEntry.Capture).ToArray();
-        DrawCalendar();
+        snapshotById = snapshot.ToDictionary(e => e.Id);
         if (!snapshot.Any(e => e.Id == selected)) selected = snapshot.Any(e => e.Id == original) ? original : snapshot.OrderByDescending(e => e.Used).FirstOrDefault()?.Id ?? Guid.Empty;
-        month = snapshot.FirstOrDefault(e => e.Id == selected)?.Date(First) ?? DateTime.Today; DrawCalendar();
+        month = snapshot.FirstOrDefault(e => e.Id == selected)?.Date(First) ?? DateTime.Today;
         updating = true;
         var source = Source; var kind = Kind;
         sources.ItemsSource = new[] { T("Все источники") }.Concat(snapshot.Select(e => e.Source).Distinct().Order()).ToArray();
@@ -268,6 +305,7 @@ internal sealed partial class HistoryMapWindow : Window
         if (search.Text.Trim().Length > 0) active.Add(T("Поиск в истории") + ": " + search.Text.Trim());
         if (Source is { } source) active.Add(T("Последний источник") + ": " + SourceLabel(source));
         if (Kind is { } kind) active.Add(T("Тип") + ": " + KindLabel(kind));
+        if (marksOnly) active.Add(T("Только выбранные"));
         if (calendar.SelectedDates.Count > 0) active.Add(T("Даты") + ": " + calendar.SelectedDates.Min().ToString("d", Culture) + " – " + calendar.SelectedDates.Max().ToString("d", Culture));
         clearFilters.Visibility = active.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         clearFilters.ToolTip = string.Join("\n", active);
@@ -281,12 +319,13 @@ internal sealed partial class HistoryMapWindow : Window
         var data = snapshot; var query = search.Text.Trim(); var source = Source; var kind = Kind; bool first = First;
         DateTime? from = calendar.SelectedDates.Count > 0 ? calendar.SelectedDates.Min() : null;
         DateTime? to = calendar.SelectedDates.Count > 0 ? calendar.SelectedDates.Max() : null;
+        var only = marksOnly ? marks.Keys.ToHashSet() : null;
         MapNode[] layout;
-        try { layout = await Task.Run(() => HistoryMap.Layout(data.Where(e => { token.ThrowIfCancellationRequested(); return e.Matches(query, source, kind, from, to, first); }), first), token); }
+        try { layout = await Task.Run(() => HistoryMap.Layout(data.Where(e => { token.ThrowIfCancellationRequested(); return (only == null || only.Contains(e.Id)) && e.Matches(query, source, kind, from, to, first); }), first), token); }
         catch (OperationCanceledException) { return; }
         if (closed || version != queryVersion) return;
         appliedQuery = query;
-        nodes = layout.Where(n => !invalid.Contains(n.Entry.Id)).ToArray();
+        nodes = layout.Where(n => CurrentEntry(n.Entry)).ToArray();
         updating = true; results.ItemsSource = nodes.Select(n => n.Entry).ToArray(); results.SelectedItem = nodes.FirstOrDefault(n => n.Entry.Id == selected)?.Entry; updating = false;
         UpdateCounts();
         if (!nodes.Any(n => n.Entry.Id == selected)) selected = (timelineMode ? nodes.LastOrDefault() : nodes.FirstOrDefault())?.Entry.Id ?? Guid.Empty;
@@ -329,6 +368,7 @@ internal sealed partial class HistoryMapWindow : Window
     void ResetCopyFeedback()
     {
         copyFeedback.Stop(); copy.Content = T("Копировать");
+        if (copyAll != null) copyAll.Content = T("Копировать все");
     }
     async Task Copy()
     {

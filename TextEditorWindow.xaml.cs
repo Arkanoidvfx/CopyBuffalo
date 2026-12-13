@@ -39,7 +39,8 @@ partial class TextEditorWindow : Window
         SourceInitialized += (_, _) => { if (App.IsDarkTheme) Native.UseDarkTitleBar(new WindowInteropHelper(this).Handle); };
         Loaded += (_, _) => { ConstrainBounds(); Editor.Focus(); Motion.Enter(Sheet, dy: 6); };
         Closing += OnClosing;
-        Closed += (_, _) => { _debounce.Stop(); store.Changed -= RefreshSources; };
+        // Представление подписано на Items навсегда: без отцепления каждое закрытое окно редактора жило бы до выхода из программы.
+        Closed += (_, _) => { _debounce.Stop(); store.Changed -= RefreshSources; Sources.ItemsSource = null; _sources.DetachFromSourceCollection(); };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.H && Keyboard.Modifiers == ModifierKeys.Control)
@@ -238,6 +239,10 @@ partial class TextEditorWindow : Window
         }
         else
         {
+            // Запись удалили из истории (лимит, очистка, удаление в панели): сохранять некуда, сколько ни пробуй.
+            // Первое закрытие предупреждает — текст ещё можно скопировать, — второе закрывает; иначе окно не закрыть вовсе,
+            // а открытый редактор держит панель занятой и не даёт ставить обновления.
+            if (!_store.Items.Contains(_item)) _allowClose = true;
             _closing = false;
             Editor.IsReadOnly = false;
             UpdateTools();
@@ -335,6 +340,23 @@ partial class TextEditorWindow : Window
             bool removedRejected = false;
             try { store.UpdateText(item, "не воскресать"); } catch (InvalidOperationException) { removedRejected = true; }
             check(removedRejected && !store.Items.Contains(item), "удалённая запись не восстанавливается редактором");
+            store.Add("запись, которую удалят при открытом редакторе", null, null, now);
+            var orphanItem = store.Items.Single(i => i.Text.StartsWith("запись, которую удалят", StringComparison.Ordinal));
+            var orphan = new TextEditorWindow(store, orphanItem);
+            bool orphanClosed = false;
+            orphan.Closed += (_, _) => orphanClosed = true;
+            try
+            {
+                orphan.Editor.Text = "правка, которую некуда сохранить";
+                store.Remove(orphanItem);
+                orphan.Close();
+                PumpUntil(() => orphan._allowClose);
+                check(!orphanClosed && !orphan.Editor.IsReadOnly && orphan.Editor.Text == "правка, которую некуда сохранить",
+                    "первое закрытие после удаления записи предупреждает и оставляет текст");
+                orphan.Close();
+                check(orphanClosed, "второе закрытие после удаления записи закрывает окно");
+            }
+            finally { orphan._allowClose = true; orphan.Close(); }
         }
         finally { editor._allowClose = true; editor.Close(); }
 

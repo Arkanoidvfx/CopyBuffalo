@@ -169,7 +169,7 @@ sealed class ClipboardWatcher : IDisposable
                     return;
                 }
                 if (ReadImageData(d, limits) is { } image) await RunQueued(() => AddImageAsync(image, now, sourceApp, limits));
-                else App.Trace($"capture ignored: nothing within limits, formats={string.Join(",", d.GetFormats())}");
+                else if (App.TraceOn) App.Trace($"capture ignored: nothing within limits, formats={string.Join(",", d.GetFormats())}");
                 return;
             }
             catch (ExternalException e)
@@ -191,8 +191,12 @@ sealed class ClipboardWatcher : IDisposable
     }
 
     /// <summary>Запись, которую положили в буфер мы сами (вставка из панели): Paster помечает её Id.</summary>
-    static Guid? OwnItem(IDataObject d) => // HGLOBAL может быть округлён вверх — берём первые 16 байт
-        d.GetDataPresent(Paster.OwnFormat) && d.GetData(Paster.OwnFormat) is MemoryStream { Length: >= 16 } ms ? new Guid(ms.ToArray().AsSpan(0, 16)) : null;
+    static Guid? OwnItem(IDataObject d)
+    {
+        Span<byte> id = stackalloc byte[16]; // HGLOBAL may include padding.
+        return d.GetDataPresent(Paster.OwnFormat) && d.GetData(Paster.OwnFormat) is MemoryStream ms && TryReadPrefix(ms, id)
+            ? new Guid(id) : null;
+    }
 
     static string? SourceApp(IntPtr owner)
     {
@@ -296,8 +300,8 @@ sealed class ClipboardWatcher : IDisposable
     async Task AddFileAsync(string path, string kind, DateTime now, string? sourceApp, StorageSettings limits)
     {
         // Чтение и шифрование большого файла — в пуле.
-        var bytes = await Task.Run(() => File.ReadAllBytes(path));
-        if (bytes.LongLength > limits.MaxFileBytes) return; // файл мог вырасти после ReadFile
+        var bytes = await Task.Run(() => ReadFileBytes(path, limits.MaxFileBytes));
+        if (bytes == null) return;
         if (kind == "gif") { await AddGifAsync(bytes, now, sourceApp, limits); return; }
 
         var dir = _store.ImagesDir;
@@ -310,6 +314,16 @@ sealed class ClipboardWatcher : IDisposable
             return (hash, thumb != null);
         });
         await _ui.InvokeAsync(() => _store.AddMedia(hash, kind, Path.GetFileName(path), bytes.LongLength, hasThumb, now, sourceApp));
+    }
+
+    static byte[]? ReadFileBytes(string path, long maxBytes)
+    {
+        using var file = File.OpenRead(path);
+        long length = file.Length;
+        if (length > maxBytes) return null; // The file may have grown while capture was queued.
+        var bytes = new byte[checked((int)length)];
+        file.ReadExactly(bytes);
+        return bytes;
     }
 
     /// <summary>Общая очередь сохраняет порядок всех копирований и ограничивает тяжёлую обработку.</summary>
@@ -325,17 +339,22 @@ sealed class ClipboardWatcher : IDisposable
             finally { _heavyGate.Release(); }
         }
     }
-    internal static bool Sensitive(IDataObject d) =>
+    internal static bool Sensitive(IDataObject d, bool includeViewerIgnore = true) =>
         d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")
-        || d.GetDataPresent("Clipboard Viewer Ignore")
+        || (includeViewerIgnore && d.GetDataPresent("Clipboard Viewer Ignore"))
         || d.GetDataPresent("org.nspasteboard.ConcealedType")
         || d.GetDataPresent("application/x-nspasteboard-concealed-type")
         || (d.GetDataPresent("CanIncludeInClipboardHistory")
-            && d.GetData("CanIncludeInClipboardHistory") is MemoryStream ms && ms.Length >= 4
-            && BitConverter.ToInt32(ms.ToArray(), 0) == 0)
+            && d.GetData("CanIncludeInClipboardHistory") is MemoryStream ms && HistoryDisabled(ms))
         || new[] { "x-kde-passwordManagerHint", "application/x-kde-passwordManagerHint" }.Any(format =>
             d.GetDataPresent(format) && d.GetData(format) is MemoryStream { Length: <= 32 } hint
             && System.Text.Encoding.UTF8.GetString(hint.ToArray()).TrimEnd('\0') == "secret");
+
+    static bool HistoryDisabled(MemoryStream stream)
+    {
+        Span<byte> flag = stackalloc byte[4];
+        return TryReadPrefix(stream, flag) && BinaryPrimitives.ReadInt32LittleEndian(flag) == 0;
+    }
 
     static (string text, string? rtf, string? html)? ReadText(IDataObject d, StorageSettings limits)
     {
@@ -367,7 +386,7 @@ sealed class ClipboardWatcher : IDisposable
 
     static BitmapSource? DecodeImage((MemoryStream data, bool dib) image, StorageSettings limits)
     {
-        var bmp = image.dib ? DecodeDib(image.data.ToArray())
+        var bmp = image.dib ? DecodeDib(image.data)
             : BitmapFrame.Create(image.data, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         if ((long)bmp.PixelWidth * bmp.PixelHeight > limits.MaxImagePixels) return null;
         bmp.Freeze();
@@ -378,7 +397,7 @@ sealed class ClipboardWatcher : IDisposable
     {
         var limits = settings ?? new StorageSettings();
         Span<byte> header = stackalloc byte[24];
-        if (!ReadHeader(stream, header) || !header[..8].SequenceEqual(PngSignature) || !header[12..16].SequenceEqual("IHDR"u8)) return false;
+        if (!TryReadPrefix(stream, header) || !header[..8].SequenceEqual(PngSignature) || !header[12..16].SequenceEqual("IHDR"u8)) return false;
         uint width = BinaryPrimitives.ReadUInt32BigEndian(header[16..20]);
         uint height = BinaryPrimitives.ReadUInt32BigEndian(header[20..24]);
         return width > 0 && height > 0 && (ulong)width * height <= (ulong)limits.MaxImagePixels;
@@ -388,36 +407,37 @@ sealed class ClipboardWatcher : IDisposable
     {
         var limits = settings ?? new StorageSettings();
         Span<byte> header = stackalloc byte[12];
-        if (stream.Length < 40 || !ReadHeader(stream, header) || BinaryPrimitives.ReadInt32LittleEndian(header[..4]) < 40) return false;
+        if (stream.Length < 40 || !TryReadPrefix(stream, header) || BinaryPrimitives.ReadInt32LittleEndian(header[..4]) < 40) return false;
         long width = BinaryPrimitives.ReadInt32LittleEndian(header[4..8]);
         long height = Math.Abs((long)BinaryPrimitives.ReadInt32LittleEndian(header[8..12]));
         return width > 0 && height > 0 && width * height <= limits.MaxImagePixels;
     }
 
-    static bool ReadHeader(MemoryStream stream, Span<byte> header)
+    internal static bool TryReadPrefix(MemoryStream stream, Span<byte> prefix)
     {
-        if (stream.Length < header.Length) return false;
+        if (stream.Length < prefix.Length) return false;
         long position = stream.Position;
-        try { stream.Position = 0; stream.ReadExactly(header); return true; }
+        try { stream.Position = 0; stream.ReadExactly(prefix); return true; }
         finally { stream.Position = position; }
     }
 
     /// <summary>CF_DIB — это BMP без 14-байтного заголовка файла. Дописываем его и отдаём BMP-декодеру.</summary>
-    static BitmapSource DecodeDib(byte[] dib)
+    static BitmapSource DecodeDib(MemoryStream dib)
     {
-        int headerSize = BitConverter.ToInt32(dib, 0);
-        short bitCount = BitConverter.ToInt16(dib, 14);
-        int compression = BitConverter.ToInt32(dib, 16);
-        int colorsUsed = BitConverter.ToInt32(dib, 32);
+        var file = new byte[checked(14 + (int)dib.Length)];
+        var payload = file.AsSpan(14);
+        if (!TryReadPrefix(dib, payload)) throw new EndOfStreamException();
+        int headerSize = BinaryPrimitives.ReadInt32LittleEndian(payload);
+        short bitCount = BinaryPrimitives.ReadInt16LittleEndian(payload[14..]);
+        int compression = BinaryPrimitives.ReadInt32LittleEndian(payload[16..]);
+        int colorsUsed = BinaryPrimitives.ReadInt32LittleEndian(payload[32..]);
         int palette = bitCount <= 8 ? (colorsUsed != 0 ? colorsUsed : 1 << bitCount) * 4 : 0;
         int masks = headerSize == 40 && compression == 3 ? 12 : 0; // BI_BITFIELDS со старым заголовком
         int pixelOffset = 14 + headerSize + masks + palette;
 
-        var file = new byte[14 + dib.Length];
         file[0] = (byte)'B'; file[1] = (byte)'M';
-        BitConverter.GetBytes(file.Length).CopyTo(file, 2);
-        BitConverter.GetBytes(pixelOffset).CopyTo(file, 10);
-        dib.CopyTo(file, 14);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(2), file.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(10), pixelOffset);
         return BitmapFrame.Create(new MemoryStream(file), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
     }
 
@@ -536,6 +556,19 @@ sealed class ClipboardWatcher : IDisposable
         Directory.CreateDirectory(folderPath);
         var filePath = Path.Combine(dir, "copied.txt");
         File.WriteAllText(filePath, "synthetic copied file");
+        var fileWithDelayedText = new DataObject();
+        fileWithDelayedText.SetData(DataFormats.FileDrop, new[] { filePath }, false);
+        fileWithDelayedText.SetData(DataFormats.UnicodeText, "", false);
+        check(ReadFile(ClipboardSnapshot.Materialize(fileWithDelayedText, new()))?.path == Path.GetFullPath(filePath),
+            "snapshot: a ready supported file survives delayed secondary text");
+        fileWithDelayedText.SetData(DataFormats.FileDrop, new[] { Path.Combine(dir, "unavailable.txt") }, false);
+        bool retryText = false;
+        try { ClipboardSnapshot.Materialize(fileWithDelayedText, new()); }
+        catch (ExternalException) { retryText = true; }
+        check(retryText, "snapshot: unavailable file still retries its pending text fallback");
+        check(ReadFileBytes(filePath, new FileInfo(filePath).Length - 1) == null
+            && ReadFileBytes(filePath, new FileInfo(filePath).Length)!.SequenceEqual(File.ReadAllBytes(filePath)),
+            "single-file capture rechecks the opened file size before allocating and accepts the exact limit");
         var otherPath = Path.Combine(dir, "other.bin");
         File.WriteAllBytes(otherPath, [1, 2, 3]);
         static IDataObject Text(string text, string? rtf = null, string? html = null)

@@ -81,6 +81,16 @@ internal sealed class AppUpdater : IDisposable
             if (Ready == package) { SetStatus(UiText.F($"Версия {package.Version} готова к установке.")); return; }
             Ready = null;
             Directory.CreateDirectory(_directory);
+            // Пакет с прошлого запуска уже на диске и цел — не качаем сотни мегабайт заново при каждом старте.
+            if (File.Exists(Installer))
+                try
+                {
+                    await VerifyAsync(Installer, package, token);
+                    Ready = package;
+                    SetStatus(UiText.F($"Версия {package.Version} готова к установке."));
+                    return;
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { } // другой релиз, оборванная запись или файл занят: скачиваем как обычно
             if (new DriveInfo(Path.GetPathRoot(_directory)!).AvailableFreeSpace < package.Size + 512L * 1024 * 1024)
                 throw new IOException(UiText.T("Недостаточно места для обновления: нужно ещё 512 МБ сверх размера пакета."));
             SetStatus(UiText.F($"Скачиваем {package.Version} в фоне…"));

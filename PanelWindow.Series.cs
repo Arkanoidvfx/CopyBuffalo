@@ -20,8 +20,12 @@ partial class PanelWindow
     Point _seriesDragStart;
     ListBoxItem? _seriesDropCard;
     bool SeriesActive => _seriesView != null;
+    Dictionary<string, double>? _similarRank; // расстояние до образца: похожие стоят сверху списка выбора
     ClipItem? NextSeriesItem => _seriesQueue.FirstOrDefault(i => !i.SeriesInserted);
     internal event Action<IReadOnlyList<ClipItem>>? SeriesPasteAllRequested;
+    internal event Action? SeriesChanged; // карта истории показывает те же отметки
+    internal IReadOnlyList<ClipItem> SeriesItems => _seriesQueue;
+    internal IReadOnlyDictionary<string, double>? SimilarRank => _similarRank;
 
     void SeriesClear_Click(object sender, RoutedEventArgs e)
     {
@@ -75,7 +79,7 @@ partial class PanelWindow
         if (IsShown) Motion.Enter(SeriesBar, 0, 8);
     }
 
-    void EndImageSeries()
+    internal void EndImageSeries()
     {
         if (!SeriesActive) return;
         var active = Active;
@@ -85,7 +89,7 @@ partial class PanelWindow
         _seriesPending = _seriesDragItem = null;
         foreach (var item in _seriesQueue) { item.SeriesNumber = 0; item.SeriesInserted = false; }
         _seriesQueue.Clear();
-        _seriesView = null; _seriesHistory = null;
+        _seriesView = null; _seriesHistory = null; _similarRank = null;
         List.ItemsSource = _view;
         List.Focusable = true;
         SeriesNext.IsEnabled = SeriesAll.IsEnabled = false;
@@ -95,6 +99,7 @@ partial class PanelWindow
         if (selected != null && active.Items.Contains(selected)) active.SelectedItem = selected;
         active.UpdateLayout(); active.FindDescendant<ScrollViewer>()?.ScrollToVerticalOffset(offset);
         Search.Focus();
+        SeriesChanged?.Invoke();
     }
 
     /// <summary>Выбрана запись с Ctrl: вставить в кавычках.</summary>
@@ -107,7 +112,7 @@ partial class PanelWindow
         else PasteRequested?.Invoke(item, plainText);
     }
 
-    void ToggleSeriesItem(ClipItem item)
+    internal void ToggleSeriesItem(ClipItem item)
     {
         if (_seriesPending != null || !item.IsVisualMedia || !_store.Items.Contains(item)) return;
         if (!SeriesActive) BeginImageSeries();
@@ -126,6 +131,31 @@ partial class PanelWindow
         if (SeriesQueue.SelectedItem is { } selected) SeriesQueue.ScrollIntoView(selected);
     }
 
+    /// <summary>Похожие картинки: список выбора сортируется по сходству с образцом, близкие сразу отмечаются.</summary>
+    internal async void SelectSimilar(ClipItem sample)
+    {
+        if (!sample.IsImage || _mergeTextFilter || _seriesPending != null) return;
+        string dir = _store.ImagesDir;
+        var images = _store.Items.Where(i => i.IsImage).ToArray();
+        var rank = await Task.Run(() => ImageSimilarity.Rank(dir, sample, images)); // сотни миниатюр расшифровать и уменьшить: не в UI-потоке
+        if (_store.Items.Contains(sample) && !_mergeTextFilter) ApplySimilar(sample, rank);
+    }
+
+    internal void ApplySimilar(ClipItem sample, Dictionary<string, double> rank)
+    {
+        if (!SeriesActive) BeginImageSeries();
+        if (_seriesView == null || _seriesPending != null) return;
+        _similarRank = rank;
+        double Score(object o) => o is ClipItem { ImageHash: { } hash } && rank.TryGetValue(hash, out var d) ? d : double.MaxValue;
+        _seriesView.CustomSort = Comparer<object>.Create((x, y) => Score(x) is var a && Score(y) is var b && a != b ? a.CompareTo(b)
+            : ((ClipItem)y).LastUsedAt.CompareTo(((ClipItem)x).LastUsedAt));
+        foreach (var item in _seriesView.OfType<ClipItem>().Where(i => Score(i) <= ImageSimilarity.Threshold && !i.InSeries).ToArray())
+            ToggleSeriesItem(item);
+        UpdateSeries();
+        Active.SelectedItem = sample;
+        Active.ScrollIntoView(sample);
+    }
+
     void UpdateSeries()
     {
         if (!SeriesActive) return;
@@ -137,7 +167,9 @@ partial class PanelWindow
         int done = _seriesQueue.Count(i => i.SeriesInserted);
         var next = NextSeriesItem;
         SeriesStatus.Text = done == 0 ? UiText.F($"Выбрано: {_seriesQueue.Count}") : UiText.F($"Вставлено {done} из {_seriesQueue.Count}");
-        SeriesHint.Text = UiText.T("Клик — выбрать или снять отметку. Ctrl+Enter — вставить все. Esc — отменить.");
+        SeriesHint.Text = _similarRank != null
+            ? UiText.T("Похожие собраны сверху. Shift+колесо — взять ещё, клик — снять отметку. Ctrl+Enter — вставить все.")
+            : UiText.T("Клик — выбрать или снять отметку. Shift+колесо — несколько подряд. Ctrl+Enter — вставить все. Esc — отменить.");
         SeriesQueue.Visibility = _seriesQueue.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         SeriesNext.Content = next != null ? UiText.F($"Следующая · {done + 1}/{_seriesQueue.Count}") : UiText.T("Следующая");
         SeriesNext.IsEnabled = next != null && _seriesPending == null;
@@ -145,6 +177,7 @@ partial class PanelWindow
         SeriesAll.IsEnabled = SeriesNext.IsEnabled;
         AutomationProperties.SetName(SeriesNext, UiText.T("Вставить следующий файл: ") + SeriesNext.Content);
         AutomationProperties.SetName(SeriesAll, UiText.T("Вставить все оставшиеся картинки и видео: ") + (_seriesQueue.Count - done));
+        SeriesChanged?.Invoke();
     }
 
     void SyncImageSeries()
@@ -184,7 +217,7 @@ partial class PanelWindow
 
     void PasteNextSeries() => PasteSeries(all: false);
 
-    void PasteSeries(bool all)
+    internal void PasteSeries(bool all)
     {
         SyncImageSeries();
         if (!SeriesActive || _seriesPending != null || NextSeriesItem is not { } next) return;

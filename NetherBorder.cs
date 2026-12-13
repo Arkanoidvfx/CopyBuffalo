@@ -14,7 +14,23 @@ sealed class NetherBorder : FrameworkElement
 {
     internal const double OuterInset = 80;
     public double Inset { get; set; } = OuterInset;
-    internal static readonly Lazy<Task<BitmapSource[]>> Frames = new(() => Task.Run(() =>
+    internal static readonly Lazy<Task<BitmapSource[]>> Frames = new(() => Load(null));
+    /// <summary>
+    /// Пламя скина из Moment Player (PlayerSkin.Flame: тень, тело, сердцевина). Держим одну палитру: 16 МБ кадров на каждую,
+    /// перебор скинов в настройках не должен копить их. Только из потока окна.
+    /// </summary>
+    static (uint[] Tint, Task<BitmapSource[]> Frames)? _tinted;
+
+    internal static uint[]? Flame(SkinKind kind) => Skin.Of(kind)?.Flame;
+
+    internal static Task<BitmapSource[]> FramesFor(SkinKind kind)
+    {
+        if (Flame(kind) is not { } tint) return Frames.Value;
+        if (_tinted is not { } tinted || tinted.Tint != tint) _tinted = tinted = (tint, Load(tint));
+        return tinted.Frames;
+    }
+
+    static Task<BitmapSource[]> Load(uint[]? tint) => Task.Run(() =>
     {
         var frames = new BitmapSource[64];
         for (int frame = 0; frame < frames.Length; frame++)
@@ -23,18 +39,19 @@ sealed class NetherBorder : FrameworkElement
                 ?? throw new InvalidDataException($"Missing Nether frame {frame}");
             var source = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             if (source.PixelWidth != 256 || source.PixelHeight != 256) throw new InvalidDataException("Invalid Nether frame size");
-            frames[frame] = PrepareFrame(source);
+            frames[frame] = PrepareFrame(source, tint);
         }
         return frames;
-    }));
+    });
 
     // A one-source-pixel Gaussian softens magnified pinholes; filter premultiplied colour with alpha to avoid fringes.
-    internal static BitmapSource PrepareFrame(BitmapSource source)
+    internal static BitmapSource PrepareFrame(BitmapSource source, uint[]? tint = null)
     {
         var premultiplied = new FormatConvertedBitmap(source, PixelFormats.Pbgra32, null, 0);
         int width = source.PixelWidth, height = source.PixelHeight, stride = checked(width * 4);
         var pixels = new byte[checked(stride * height)];
         premultiplied.CopyPixels(pixels, stride, 0);
+        if (tint != null) Tint(pixels, tint);
         var horizontal = new ushort[pixels.Length];
         var filtered = new byte[pixels.Length];
         for (int y = 0; y < height; y++)
@@ -55,6 +72,26 @@ sealed class NetherBorder : FrameworkElement
         var bitmap = BitmapSource.Create(width, height, source.DpiX, source.DpiY, PixelFormats.Pbgra32, null, filtered, stride);
         bitmap.Freeze();
         return bitmap;
+    }
+
+    /// <summary>
+    /// Перекраска как в плеере (moment_sidebar.c, sidebar_frame_tint_bitmap, режим 'a'): цвет задаёт только прозрачность.
+    /// Прозрачный край — тень, плотное тело — основной цвет, самое плотное светлеет к сердцевине. map — 0xRRGGBB.
+    /// </summary>
+    internal static void Tint(byte[] pixels, uint[] map)
+    {
+        const double body = 0.78; // тело стоит высоко: яркие края сохраняют цвет
+        for (int at = 0; at < pixels.Length; at += 4)
+        {
+            if (pixels[at + 3] == 0) continue;
+            double a = pixels[at + 3] / 255.0, t = 0.6 + 0.4 * a * a;
+            for (int channel = 0; channel < 3; channel++) // BGRA: синий, зелёный, красный — те же сдвиги 0, 8, 16, что в 0xRRGGBB
+            {
+                double shadow = (byte)(map[0] >> 8 * channel) / 255.0, main = (byte)(map[1] >> 8 * channel) / 255.0, core = (byte)(map[2] >> 8 * channel) / 255.0;
+                double value = t < body ? shadow + (main - shadow) * (t / body) : main + (core - main) * ((t - body) / (1 - body));
+                pixels[at + channel] = (byte)Math.Round(Math.Clamp(value, 0, 1) * a * 255); // premultiplied
+            }
+        }
     }
 
     // Changing a brush repaints the window without a layout pass or a new OnRender.

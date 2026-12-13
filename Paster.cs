@@ -26,14 +26,15 @@ static class Paster
     /// <summary>Кладёт запись в буфер. Расшифровка и подготовка файлов — вне UI-потока.</summary>
     public static async Task SetClipboardAsync(ClipItem item, bool plainText, string imagesDir, Func<bool>? isCurrent = null, string? textOverride = null)
     {
-        (string[] paths, byte[]? gif)? files = null;
+        if (isCurrent != null && !isCurrent()) throw new OperationCanceledException();
+        (string[] paths, byte[]? gif, string? tempDirectory)? files = null;
         if (item.IsFolder && !plainText)
         {
             await Task.Run(() =>
             {
                 if (!Directory.Exists(item.Text)) throw new DirectoryNotFoundException(UiText.T("Исходная папка недоступна."));
             });
-            files = ([item.Text], null);
+            files = ([item.Text], null, null);
         }
         else if (item.IsShortLived) files = await Task.Run(() => PrepareFiles(item, imagesDir));
         var data = new DataObject();
@@ -63,7 +64,12 @@ static class Paster
             }
         }
         if (item.IsSensitive) MarkSensitive(data);
-        WriteItemClipboard(data, item.Id, isCurrent);
+        try { WriteItemClipboard(data, item.Id, isCurrent); }
+        catch (Exception ex) when (ex is OperationCanceledException or System.Runtime.InteropServices.ExternalException && files?.tempDirectory is { } staged) // расшифрованная копия не остаётся в %TEMP%
+        {
+            try { Directory.Delete(staged, recursive: true); } catch { }
+            throw;
+        }
     }
 
     internal static DataObject ImageClipboard(BitmapSource bitmap, byte[] png)
@@ -150,22 +156,26 @@ static class Paster
         catch { try { Directory.Delete(dir, recursive: true); } catch { } throw; }
     }, cancel);
 
-    internal static (string[] paths, byte[]? gif) PrepareFiles(ClipItem item, string imagesDir)
+    internal static (string[] paths, byte[]? gif, string tempDirectory) PrepareFiles(ClipItem item, string imagesDir)
     {
         var bytes = ImageFiles.ReadFull(imagesDir, item.ImageHash!);
         var dir = System.IO.Path.Combine(GifTempDir, Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(dir);
-        string[] paths;
-        if (item.MediaKind == "files") paths = FileBundle.Extract(bytes, dir, item.FileCount);
-        else
+        try
         {
-            var name = System.IO.Path.GetFileName(item.FileName ?? "animation.gif");
-            var path = System.IO.Path.Combine(dir, name);
-            System.IO.File.WriteAllBytes(path, bytes);
-            paths = [path];
+            string[] paths;
+            if (item.MediaKind == "files") paths = FileBundle.Extract(bytes, dir, item.FileCount);
+            else
+            {
+                var name = System.IO.Path.GetFileName(item.FileName ?? "animation.gif");
+                var path = System.IO.Path.Combine(dir, name);
+                System.IO.File.WriteAllBytes(path, bytes);
+                paths = [path];
+            }
+            System.IO.Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow);
+            return (paths, item.IsGif ? bytes : null, dir);
         }
-        System.IO.Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow);
-        return (paths, item.IsGif ? bytes : null);
+        catch { try { Directory.Delete(dir, recursive: true); } catch { } throw; }
     }
 
     internal static void MarkSensitive(DataObject data)
@@ -211,7 +221,12 @@ static class Paster
     {
         for (int attempt = 0; ; attempt++)
         {
-            try { Clipboard.SetDataObject(data, copy: true); return; }
+            try
+            {
+                Clipboard.SetDataObject(data, copy: true);
+                CtrlVReplacement.Forget(); // A new app copy can have exactly the same text as the previous replacement.
+                return;
+            }
             catch (ExternalException) when (attempt < 5) { Thread.Sleep(40); }
         }
     }

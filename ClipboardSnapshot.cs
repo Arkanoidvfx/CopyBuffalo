@@ -23,6 +23,13 @@ static class ClipboardSnapshot
         return (sequence, owner, Materialize(source, limits));
     }
 
+    /// <summary>Одна попытка без повторов и ожидания; null — буфер сейчас держит другое приложение.</summary>
+    internal static IDataObject? TryOpen()
+    {
+        System.Windows.Forms.Application.OleRequired();
+        return OleGetClipboard(out var ole) >= 0 ? new DataObject(ole) : null;
+    }
+
     internal static IDataObject Materialize(IDataObject source, StorageSettings limits)
     {
         var formats = new HashSet<string>(source.GetFormats());
@@ -39,9 +46,16 @@ static class ClipboardSnapshot
             && paths.Length <= limits.FileCount) data.SetData(DataFormats.FileDrop, paths.ToArray(), false);
         // Chrome сразу после копирования отдаёт пустую строку вместо текста (следующая попытка через 16 мс уже
         // не готова → пусто): формат заявлен, данных нет — это «ещё не готово», а не пустое копирование.
-        bool hasText = formats.Contains(DataFormats.UnicodeText);
-        var text = hasText ? ReadData(DataFormats.UnicodeText) as string : null;
-        if (hasText && string.IsNullOrEmpty(text)) throw new ExternalException("Clipboard text is empty while the format is advertised");
+        string? text = null;
+        if (formats.Contains(DataFormats.UnicodeText))
+        {
+            try
+            {
+                text = ReadData(DataFormats.UnicodeText) as string;
+                if (string.IsNullOrEmpty(text)) throw new ExternalException("Clipboard text is empty while the format is advertised");
+            }
+            catch (ExternalException) when (HasUsableFileDrop()) { return data; }
+        }
         if (text != null && text.Length <= limits.MaxChars && (sensitive || !string.IsNullOrWhiteSpace(text)))
         {
             data.SetData(DataFormats.UnicodeText, text, false);
@@ -78,12 +92,17 @@ static class ClipboardSnapshot
                 new System.Windows.Media.Imaging.FormatConvertedBitmap(bitmap, System.Windows.Media.PixelFormats.Bgr32, null, 0)));
             using var bmp = new MemoryStream();
             encoder.Save(bmp);
-            data.SetData(DataFormats.Dib, new MemoryStream(bmp.ToArray()[14..], writable: false), false); // BMP без заголовка файла = CF_DIB
+            data.SetData(DataFormats.Dib, new MemoryStream(bmp.GetBuffer(), 14, checked((int)bmp.Length - 14), writable: false), false);
             return data;
         }
-        if (imageError != null) throw imageError;
-        App.Trace($"snapshot: no usable format among [{string.Join(",", formats)}], clipboard formats={CountClipboardFormats()}");
+        if (imageError != null && !HasUsableFileDrop()) throw imageError;
+        if (App.TraceOn) App.Trace($"snapshot: no usable format among [{string.Join(",", formats)}], clipboard formats={CountClipboardFormats()}");
         return data;
+
+        // A delayed secondary format must not discard a ready file. Unsupported paths still retry for text or images.
+        bool HasUsableFileDrop() => data.GetDataPresent(DataFormats.FileDrop, false)
+            && (ClipboardWatcher.ReadFolder(data) != null || ClipboardWatcher.ReadFile(data, limits) != null
+                || ClipboardWatcher.ReadFiles(data, limits) != null);
 
         // Never replace temporarily unavailable Unicode with a lossy ANSI fallback.
         object ReadData(string format) => source.GetData(format, !source.GetDataPresent(format, false))
@@ -99,8 +118,13 @@ static class ClipboardSnapshot
         {
             if (!formats.Contains(format) || ReadData(format) is not MemoryStream stream || stream.Length == 0
                 || (!prefix && stream.Length > maxBytes)) return;
-            var bytes = stream.ToArray();
-            if (prefix && bytes.LongLength > maxBytes) bytes = bytes[..(int)maxBytes];
+            byte[] bytes;
+            if (prefix && stream.Length > maxBytes)
+            {
+                bytes = new byte[checked((int)maxBytes)];
+                if (!ClipboardWatcher.TryReadPrefix(stream, bytes)) throw new ExternalException($"Clipboard data is not ready: {format}");
+            }
+            else bytes = stream.ToArray();
             data.SetData(format, new MemoryStream(bytes, writable: false), false);
         }
     }
