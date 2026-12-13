@@ -246,7 +246,7 @@ partial class PanelWindow
             var app = (App)Application.Current;
             SkinKind? worn = null;
             panel.SkinChanged += kind => { worn = kind; Skin.Kind = kind; app.ApplyTheme(); panel.RefreshPanelTransparency(); };
-            void Look() { panel.ShowLookSettings_Click(panel.LookSettingsTab, new RoutedEventArgs()); panel.Root.UpdateLayout(); }
+            void Look() { var opened = System.Diagnostics.Stopwatch.StartNew(); panel.ShowLookSettings_Click(panel.LookSettingsTab, new RoutedEventArgs()); panel.Root.UpdateLayout(); LocalizationChecks.Require(opened.ElapsedMilliseconds < 1000, $"The look page opens without baking skins on the UI thread ({opened.ElapsedMilliseconds} ms)"); TextEditorWindow.PumpUntil(() => panel.SkinPreviewsWarm); panel.Root.UpdateLayout(); }
             void ShowPlayerSkins() { panel.LookSettingsView.ScrollToVerticalOffset(panel.PlayerSkinSection.TranslatePoint(new Point(), panel.LookSettingsView).Y + panel.LookSettingsView.VerticalOffset - 60); panel.Root.UpdateLayout(); }
             string Tip(SkinKind kind) => panel.SkinTile(kind).ToolTip as string ?? "";
             Skin.Kind = SkinKind.None; panel.SkinShown = SkinKind.None; app.ApplyTheme(); // прогон мог начаться в скине

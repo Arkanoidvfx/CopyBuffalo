@@ -48,12 +48,21 @@ static partial class Skin
         [SkinKind.Quasar] = (QuasarLive, new(1, -1, 240, 5)),         // звёзды затягивает в квазар, газ дышит
     };
 
-    static readonly Dictionary<SkinKind, BitmapSource> LiveTiles = [];
-    static BitmapSource LiveTile(SkinKind kind) => LiveTiles.TryGetValue(kind, out var tile) ? tile : LiveTiles[kind] = Lives[kind].Paint(Of(kind)!, Edge(kind));
+    // Lazy в ConcurrentDictionary: превью «Вида» пекутся в фоне параллельно (Bake), каждая плитка — один раз, даже если её попросят из двух потоков.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<SkinKind, Lazy<BitmapSource>> LiveTiles = new();
+    static BitmapSource LiveTile(SkinKind kind) => LiveTiles.GetOrAdd(kind, k => new(() => Lives[k].Paint(Of(k)!, Edge(k)))).Value;
     internal static LiveMotion? LiveOf(SkinKind kind) => Lives.TryGetValue(kind, out var live) ? live.Motion : null;
 
-    static readonly Dictionary<SkinKind, BitmapSource> EdgeTiles = [];
-    static BitmapSource Edge(SkinKind kind) => EdgeTiles.TryGetValue(kind, out var tile) ? tile : EdgeTiles[kind] = Edges[kind](Of(kind)!);
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<SkinKind, Lazy<BitmapSource>> EdgeTiles = new();
+    static BitmapSource Edge(SkinKind kind) => EdgeTiles.GetOrAdd(kind, k => new(() => Edges[k](Of(k)!))).Value;
+
+    /// <summary>Запечь кромку и живой слой скина заранее, с любого потока: картинки замороженные, потом Look их только берёт.</summary>
+    internal static void Bake(SkinKind kind)
+    {
+        if (!Edges.ContainsKey(kind)) return;
+        Edge(kind);
+        if (Lives.ContainsKey(kind)) LiveTile(kind);
+    }
 
     /// <summary>Слои света и тени поверх поверхности скина, premultiplied. Координаты заворачиваются: что ушло за край, выходит с другой стороны.</summary>
     sealed class EdgeCanvas

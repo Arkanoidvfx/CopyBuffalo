@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -165,7 +166,26 @@ partial class PanelWindow
         ObsidianSkinPreview.Content = SkinPreview(Skin.Look(SkinKind.Obsidian));
         if (PlayerSkinSection.Visibility != Visibility.Visible) return;
         foreach (var (kind, (tile, preview, _)) in PlayerSkinTiles())
-            if (tile.IsEnabled) preview.Content ??= SkinPreview(Skin.Look(kind));
+        {
+            if (!tile.IsEnabled || preview.Content != null || !_warming.Add(kind)) continue;
+            // Кромка скина печётся 50–700 мс: вся коллекция в UI-потоке замораживала «Вид» на секунды. Пока печётся — плитка цвета скина того же размера.
+            var top = Skin.Of(kind)!.Colors.Top;
+            preview.Content = new Border { Height = 64, CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Color.FromRgb((byte)(top >> 16), (byte)(top >> 8), (byte)top)), Tag = Warming };
+            _ = WarmPreviewAsync(kind);
+        }
+    }
+
+    static readonly object Warming = new();
+    readonly HashSet<SkinKind> _warming = [];
+    internal bool SkinPreviewsWarm => _warming.Count == 0;
+
+    async Task WarmPreviewAsync(SkinKind kind)
+    {
+        try { await Task.Run(() => Skin.Bake(kind)); }
+        catch (Exception ex) { App.Log(ex); } // не запеклось — Look испечёт сам, как раньше
+        finally { _warming.Remove(kind); }
+        var (tile, preview, _) = PlayerSkinTiles()[kind];
+        if (tile.IsEnabled && (preview.Content == null || preview.Content is Border { Tag: var tag } && tag == Warming)) preview.Content = SkinPreview(Skin.Look(kind));
     }
 
     LiveState _live;
