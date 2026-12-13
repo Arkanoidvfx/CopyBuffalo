@@ -680,9 +680,9 @@
     <value>ZIPとして送信</value>
     <comment>Отправить архивом .zip</comment>
   </data>
-  <data name="S014E31D7DE87112C" xml:space="preserve">
-    <value>記号、文字（c → ć, č）、コード（2014）、カテゴリ（通貨）で検索できます。</value>
-    <comment>Ищите по символу, букве (c → ć, č), коду (2014) или группе («валют»).</comment>
+  <data name="S340A0C94C8BBDEAE" xml:space="preserve">
+    <value>記号、文字（c → ć, č）、読み（ki → き, 木）、コード（2014）、カテゴリ（通貨）で検索できます。</value>
+    <comment>Ищите по символу, букве (c → ć, č), чтению (ki → き, 木), коду (2014) или группе («валют»).</comment>
   </data>
   <data name="S4EBEB45A877CDD5E" xml:space="preserve">
     <value>保存設定</value>
@@ -2444,4 +2444,44 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>開いているウィンドウはありません</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>その他のアプリ</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>特定のアプリに個別の置換を設定できます。実行中のアプリから選ぶか、ウィンドウタイトルの一部を入力してください。ブラウザー内の特定のサイトも指定できます。通常の Ctrl+V でも動作します。</value></data>
+  <data name="S2C737CBB7CC55F85" xml:space="preserve">
+    <value>ひらがな</value>
+    <comment>Хирагана</comment>
+  </data>
+  <data name="S09D39CD79B81F9A5" xml:space="preserve">
+    <value>カタカナ</value>
+    <comment>Катакана</comment>
+  </data>
+  <data name="S61735FA69E5F3FF8" xml:space="preserve">
+    <value>日本語</value>
+    <comment>Японский</comment>
+  </data>
+  <data name="S64A1EFDCFC2FC8FB" xml:space="preserve">
+    <value>中国語</value>
+    <comment>Китайский</comment>
+  </data>
+  <data name="S0D29816CA05DF01C" xml:space="preserve">
+    <value>韓国語</value>
+    <comment>Корейский</comment>
+  </data>
+  <data name="SC6A3E4B4BAB02153" xml:space="preserve">
+    <value>音読み</value>
+    <comment>Он</comment>
+  </data>
+  <data name="SE07BDC1384F75B41" xml:space="preserve">
+    <value>訓読み</value>
+    <comment>Кун</comment>
+  </data>
+  <data name="SC35DD98C4474D296" xml:space="preserve">
+    <value>ピンイン</value>
+    <comment>Пиньинь</comment>
+  </data>
+  <data name="S1919A311997D1242" xml:space="preserve">
+    <value>読み</value>
+    <comment>Чтение</comment>
+  </data>
+  <data name="S5C914BD78F7284F4" xml:space="preserve">
+    <value>字母</value>
+    <comment>Чамо</comment>
+  </data>
 </root>

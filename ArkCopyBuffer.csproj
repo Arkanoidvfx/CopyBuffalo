@@ -40,6 +40,12 @@
     <Content Include="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <EmbeddedResource Include="Assets\Vfx\Nether\*.png" />
     <EmbeddedResource Include="Assets\Vfx\Plate.ps" />
+    <!-- Чтения кандзи, ханьцзы и хангыля для вкладки «Символы»: tools/Bake-Cjk.ps1 -->
+    <EmbeddedResource Include="Assets\Cjk\*.tsv;Assets\Cjk\frequent.txt" />
+    <Content Include="Assets\Cjk\Unicode-License-V3.txt" Link="licenses\Unicode-License-V3.txt"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="Assets\Cjk\KANJIDIC2-CC-BY-SA-4.0.txt" Link="licenses\KANJIDIC2-CC-BY-SA-4.0.txt"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Resource Include="Assets\Fonts\*.ttf;Assets\Fonts\*.ttc;Assets\Fonts\*-OFL.txt" />
     <Content Include="Assets\Fonts\IBM-Plex-OFL.txt" Link="licenses\IBM-Plex-OFL.txt"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

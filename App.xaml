@@ -625,14 +625,83 @@
             </Setter>
         </Style>
 
-        <!-- Клетка символа: квадрат 38×38, как в панели символов Win11 -->
+        <!--
+            Подсказка клетки символа. Обычный символ показывает код, как раньше. Знак каны, кандзи, ханьцзы и хангыля —
+            карточку чтения: крупный знак в начертании своего языка, чтения с подписями, значение, код.
+            Шаблон строится, когда подсказку открыли: таблицы чтений не нужны, пока на знак не навели.
+            Цвет текста наследуется от подсказки: её фон системный в обеих темах, кисти панели на нём не читаются.
+        -->
+        <DataTemplate DataType="{x:Type local:SymbolItem}">
+            <StackPanel MaxWidth="300">
+                <ItemsControl ItemsSource="{Binding Tip}" Focusable="False" Grid.IsSharedSizeScope="True">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="Glyph" Text="{Binding Glyph}" FontFamily="{Binding Face}" FontSize="30"
+                                           Margin="0,-4,12,0" VerticalAlignment="Top"/>
+                                <StackPanel x:Name="Details" Grid.Column="1" VerticalAlignment="Center">
+                                    <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="TipLabel"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- Подпись мельче значения; отступ сверху ставит обе на одну базовую линию -->
+                                                    <TextBlock Text="{Binding Label}" FontSize="11" Margin="0,2,8,0"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="Meaning" Text="{Binding Meaning}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <!-- Слово (作ります): чтение под ним, а не сбоку; так карточка не шире 300 -->
+                                <DataTrigger Binding="{Binding Wide}" Value="True">
+                                    <Setter TargetName="Glyph" Property="Grid.ColumnSpan" Value="2"/>
+                                    <Setter TargetName="Glyph" Property="FontSize" Value="22"/>
+                                    <Setter TargetName="Glyph" Property="Margin" Value="0,-2,0,2"/>
+                                    <Setter TargetName="Glyph" Property="TextWrapping" Value="Wrap"/>
+                                    <Setter TargetName="Details" Property="Grid.Row" Value="1"/>
+                                    <Setter TargetName="Details" Property="Grid.Column" Value="0"/>
+                                    <Setter TargetName="Details" Property="Grid.ColumnSpan" Value="2"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Meaning}" Value="">
+                                    <Setter TargetName="Meaning" Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="Code" Text="{Binding Code}" FontSize="11"/>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Script}" Value="{x:Null}">
+                    <Setter TargetName="Code" Property="FontSize" Value="12"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Клетка символа: квадрат 38×38, как в панели символов Win11. Слово занимает несколько клеток: ширину даёт CellPanel -->
         <Style x:Key="SymbolCell" TargetType="ListBoxItem">
             <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Width" Value="38"/>
             <Setter Property="Height" Value="38"/>
             <Setter Property="Margin" Value="1"/>
             <Setter Property="Foreground" Value="{DynamicResource PanelEntryText}"/>
-            <Setter Property="ToolTip" Value="{Binding Code}"/>
+            <Setter Property="ToolTip" Value="{Binding}"/>
+            <!-- Карточку чтения успевают прочитать: обычные 5 секунд на три чтения и значение мало -->
+            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding Char}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -640,7 +709,7 @@
                         <Grid>
                             <Border x:Name="Bd" CornerRadius="4" Background="Transparent">
                                 <TextBlock Text="{Binding Char}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontFamily="Segoe UI, Segoe UI Symbol, Cambria Math"/>
+                                           FontFamily="{Binding Face}"/>
                             </Border>
                             <Border x:Name="Ring" CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource Accent}"
                                     Visibility="Collapsed" IsHitTestVisible="False"/>

@@ -163,6 +163,10 @@ partial class PanelWindow : Window
     bool _editingGroup;
     readonly SymbolCatalog _symbols;
     readonly ListCollectionView _symbolView; // вкладка «Символы»: группы, закреплённые сверху
+    readonly DispatcherTimer _readoutTimer = new() { Interval = TimeSpan.FromMilliseconds(400) }; // задержались на знаке — показываем чтение
+    ToolTip? _readout;
+    Point _readoutMouse; // где была мышь, когда карточка открылась: её закрывает движение, а не прокрутка под курсором
+    bool _cjkWarm;
     IntPtr _hwnd;
 
     /// <summary>Выбрана запись: (запись, вставить без форматирования).</summary>
@@ -244,9 +248,17 @@ partial class PanelWindow : Window
         IsVisibleChanged += (_, _) => { if (!IsVisible) { symbols.Reorder(); EndResize(); } };
         LostMouseCapture += (_, _) => EndResize();
 
-        _symbolView = new ListCollectionView(symbols.Items) { Filter = o => SymbolCatalog.Matches((SymbolItem)o, Search.Text) };
+        // Фильтр смотрит на запрос каталога, а не на поле поиска: по нему же собраны найденные по чтению клетки.
+        _symbolView = new ListCollectionView(symbols.Items) { Filter = o => SymbolCatalog.Matches((SymbolItem)o, symbols.Query) };
         _symbolView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SymbolItem.Group)));
         SymbolList.ItemsSource = _symbolView;
+        // Чтение для экранного диктора получает только выбранная клетка: всем сразу — значит грузить таблицы при открытии вкладки.
+        SymbolList.AddHandler(Selector.SelectedEvent, new RoutedEventHandler((_, e) =>
+        {
+            if (e.OriginalSource is ListBoxItem { DataContext: SymbolItem { Script: not null } s } cell) AutomationProperties.SetHelpText(cell, s.Spoken);
+        }), handledEventsToo: true); // список сам помечает событие обработанным
+        _readoutTimer.Tick += (_, _) => ShowReadout();
+        SymbolList.MouseMove += (_, e) => { if (_readout != null && e.GetPosition(this) != _readoutMouse) CloseReadout(); };
 
         _view = CollectionViewSource.GetDefaultView(store.Items);
         _view.Filter = o => Matches((ClipItem)o);
@@ -474,6 +486,7 @@ partial class PanelWindow : Window
         FinishDragVisual();
         CloseValueDrop();
         CloseStack();
+        CloseReadout();
         _outsideTimer.Stop();
         _deactivateTimer.Stop();
         HideShortcuts();
@@ -669,8 +682,56 @@ partial class PanelWindow : Window
         _mergeView?.Refresh();
         UpdatePinnedLayout();
         _symbols.Reorder();
-        _symbolView.Refresh();
+        SyncSymbolQuery();
         ResetSelection();
+    }
+
+    /// <summary>
+    /// Запрос доходит до символов только на их вкладке: поиск по истории не должен искать кандзи и грузить их таблицы.
+    /// Вид перестраивается сам, одним событием от каталога.
+    /// </summary>
+    /// <returns>true, если набор клеток сменился.</returns>
+    bool SyncSymbolQuery()
+    {
+        CloseReadout();
+        if (SymbolsTab && !_cjkWarm)
+        {
+            // Таблицы чтений и конвертер Windows (первый вызов ~80 мс) готовим заранее, не в потоке окна.
+            _cjkWarm = true;
+            Task.Run(() => { Cjk.Warm(); JapaneseConverter.Candidates("き"); });
+        }
+        string query = SymbolsTab ? Search.Text : "";
+        if (!_symbols.SetQuery(query)) return false;
+        if (Cjk.KanaOf(query) is { Length: >= 2 } kana) AddSymbolWords(query, kana);
+        return true;
+    }
+
+    /// <summary>つくります → 作ります: слова собирает конвертер Windows, это десятки миллисекунд — клетки показываем раньше.</summary>
+    async void AddSymbolWords(string query, string kana)
+    {
+        var words = await Task.Run(() => JapaneseConverter.Candidates(kana));
+        if (words.Length > 0) _symbols.AddWords(query, kana, words); // каталог сам отбросит слова к уже сменившемуся запросу
+    }
+
+    /// <summary>
+    /// Чтение знака для тех, кто ходит по клеткам стрелками: подсказку под мышью они не увидят.
+    /// Та же карточка открывается под выбранной клеткой, когда на ней задержались.
+    /// </summary>
+    void ShowReadout()
+    {
+        _readoutTimer.Stop();
+        if (!IsShown || !SymbolsTab || _menuOpen || SymbolList.SelectedItem is not SymbolItem { Script: not null } item
+            || SymbolList.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem cell) return;
+        _readoutMouse = Mouse.GetPosition(this);
+        _readout = new ToolTip { Content = item, PlacementTarget = cell, Placement = PlacementMode.Bottom, VerticalOffset = 2, IsOpen = true };
+    }
+
+    void CloseReadout()
+    {
+        _readoutTimer.Stop();
+        if (_readout == null) return;
+        _readout.IsOpen = false;
+        _readout = null;
     }
 
     void ResetSelection()
@@ -818,6 +879,7 @@ partial class PanelWindow : Window
         KindButton.Visibility = SourceButton.Visibility;
         SymbolSortToggle.Visibility = SymbolsTab ? Visibility.Visible : Visibility.Collapsed;
         HideShortcuts();
+        if (SyncSymbolQuery()) SymbolList.SelectedIndex = SymbolList.Items.Count > 0 ? 0 : -1;
         if (Active.SelectedIndex < 0 && Active.Items.Count > 0) Active.SelectedIndex = 0;
         // Полоска едет к новой вкладке, содержимое въезжает с той стороны, куда переключились.
         int index = Array.IndexOf(Tabs, sender);
@@ -850,7 +912,7 @@ partial class PanelWindow : Window
         bool searching = Search.Text.Length > 0 || _sourceFilter != null || _kindFilter != null;
         (EmptyTitle.Text, EmptyHint.Text) = (searching, PinnedTab) switch
         {
-            (true, _) when SymbolsTab => (UiText.T("Ничего не найдено"), UiText.T("Ищите по символу, букве (c → ć, č), коду (2014) или группе («валют»).")),
+            (true, _) when SymbolsTab => (UiText.T("Ничего не найдено"), UiText.T("Ищите по символу, букве (c → ć, č), чтению (ki → き, 木), коду (2014) или группе («валют»).")),
             (true, _) => (UiText.T("Ничего не найдено"), UiText.T("Измените поиск, приложение или вид записей.")),
             (false, true) => (UiText.T("Закреплённых пока нет"), UiText.T("Нажмите Ctrl+P на записи или выберите «Закрепить» в её меню, и она появится здесь.")),
             _ => (UiText.T("Здесь пока пусто"), UiText.T("Скопируйте текст или картинку, и они появятся в этом списке.")),
@@ -1059,6 +1121,7 @@ partial class PanelWindow : Window
         }
         list.SelectedIndex = index;
         list.ScrollIntoView(list.SelectedItem);
+        if (SymbolsTab) { CloseReadout(); _readoutTimer.Start(); }
     }
 
     /// <summary>Удаление/открепление: выделение остаётся на той же позиции, а не прыгает в начало.</summary>
@@ -1509,6 +1572,7 @@ partial class PanelWindow : Window
         CancelZoom();
         StopGif();
         ClosePeek();
+        CloseReadout();
         if (!dropDown) PrepareMenu(menu); // список кнопки стоит под ней, меню записи — сбоку от панели или у мыши
         _menuOpen = true;
         _outsideTimer.Stop();

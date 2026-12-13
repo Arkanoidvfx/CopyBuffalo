@@ -733,7 +733,7 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <!-- Размер клетки задан: при изменении ширины панели сотни клеток не измеряются заново -->
-                    <WrapPanel ItemWidth="40" ItemHeight="40"/>
+                    <local:CellPanel/>
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
             <ListBox.GroupStyle>

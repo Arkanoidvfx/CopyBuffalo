@@ -680,9 +680,9 @@
     <value>ZIP के रूप में भेजें</value>
     <comment>Отправить архивом .zip</comment>
   </data>
-  <data name="S014E31D7DE87112C" xml:space="preserve">
-    <value>प्रतीक, अक्षर (c → ć, č), कोड (2014) या श्रेणी (मुद्रा) से खोजें।</value>
-    <comment>Ищите по символу, букве (c → ć, č), коду (2014) или группе («валют»).</comment>
+  <data name="S340A0C94C8BBDEAE" xml:space="preserve">
+    <value>प्रतीक, अक्षर (c → ć, č), उच्चारण (ki → き, 木), कोड (2014) या श्रेणी (मुद्रा) से खोजें।</value>
+    <comment>Ищите по символу, букве (c → ć, č), чтению (ki → き, 木), коду (2014) или группе («валют»).</comment>
   </data>
   <data name="S4EBEB45A877CDD5E" xml:space="preserve">
     <value>संग्रहण सेटिंग्स</value>
@@ -2444,4 +2444,44 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>कोई खुली विंडो नहीं</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>बाकी सभी ऐप</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>अलग-अलग प्रोग्राम के लिए अपना बदलाव: चल रहे ऐप में से चुनें या विंडो शीर्षक का हिस्सा लिखें — ऐसे ब्राउज़र की किसी एक साइट को भी चुना जा सकता है। सामान्य Ctrl+V पर भी काम करता है।</value></data>
+  <data name="S2C737CBB7CC55F85" xml:space="preserve">
+    <value>हीरागाना</value>
+    <comment>Хирагана</comment>
+  </data>
+  <data name="S09D39CD79B81F9A5" xml:space="preserve">
+    <value>काताकाना</value>
+    <comment>Катакана</comment>
+  </data>
+  <data name="S61735FA69E5F3FF8" xml:space="preserve">
+    <value>जापानी</value>
+    <comment>Японский</comment>
+  </data>
+  <data name="S64A1EFDCFC2FC8FB" xml:space="preserve">
+    <value>चीनी</value>
+    <comment>Китайский</comment>
+  </data>
+  <data name="S0D29816CA05DF01C" xml:space="preserve">
+    <value>कोरियाई</value>
+    <comment>Корейский</comment>
+  </data>
+  <data name="SC6A3E4B4BAB02153" xml:space="preserve">
+    <value>ओन</value>
+    <comment>Он</comment>
+  </data>
+  <data name="SE07BDC1384F75B41" xml:space="preserve">
+    <value>कुन</value>
+    <comment>Кун</comment>
+  </data>
+  <data name="SC35DD98C4474D296" xml:space="preserve">
+    <value>पिनयिन</value>
+    <comment>Пиньинь</comment>
+  </data>
+  <data name="S1919A311997D1242" xml:space="preserve">
+    <value>उच्चारण</value>
+    <comment>Чтение</comment>
+  </data>
+  <data name="S5C914BD78F7284F4" xml:space="preserve">
+    <value>जामो</value>
+    <comment>Чамо</comment>
+  </data>
 </root>

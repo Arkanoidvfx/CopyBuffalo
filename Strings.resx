@@ -680,9 +680,9 @@
     <value>Send as ZIP</value>
     <comment>Отправить архивом .zip</comment>
   </data>
-  <data name="S014E31D7DE87112C" xml:space="preserve">
-    <value>Search by symbol, letter (c → ć, č), code (2014), or category (currency).</value>
-    <comment>Ищите по символу, букве (c → ć, č), коду (2014) или группе («валют»).</comment>
+  <data name="S340A0C94C8BBDEAE" xml:space="preserve">
+    <value>Search by symbol, letter (c → ć, č), reading (ki → き, 木), code (2014), or category (currency).</value>
+    <comment>Ищите по символу, букве (c → ć, č), чтению (ki → き, 木), коду (2014) или группе («валют»).</comment>
   </data>
   <data name="S4EBEB45A877CDD5E" xml:space="preserve">
     <value>Storage settings</value>
@@ -2444,4 +2444,44 @@ Details: {1}</value>
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>No open windows</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>All other apps</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>Give specific programs their own replacement: pick one from the running apps or type part of a window title — that way a single website in the browser can get its own. Works with a plain Ctrl+V too.</value></data>
+  <data name="S2C737CBB7CC55F85" xml:space="preserve">
+    <value>Hiragana</value>
+    <comment>Хирагана</comment>
+  </data>
+  <data name="S09D39CD79B81F9A5" xml:space="preserve">
+    <value>Katakana</value>
+    <comment>Катакана</comment>
+  </data>
+  <data name="S61735FA69E5F3FF8" xml:space="preserve">
+    <value>Japanese</value>
+    <comment>Японский</comment>
+  </data>
+  <data name="S64A1EFDCFC2FC8FB" xml:space="preserve">
+    <value>Chinese</value>
+    <comment>Китайский</comment>
+  </data>
+  <data name="S0D29816CA05DF01C" xml:space="preserve">
+    <value>Korean</value>
+    <comment>Корейский</comment>
+  </data>
+  <data name="SC6A3E4B4BAB02153" xml:space="preserve">
+    <value>On</value>
+    <comment>Он</comment>
+  </data>
+  <data name="SE07BDC1384F75B41" xml:space="preserve">
+    <value>Kun</value>
+    <comment>Кун</comment>
+  </data>
+  <data name="SC35DD98C4474D296" xml:space="preserve">
+    <value>Pinyin</value>
+    <comment>Пиньинь</comment>
+  </data>
+  <data name="S1919A311997D1242" xml:space="preserve">
+    <value>Reading</value>
+    <comment>Чтение</comment>
+  </data>
+  <data name="S5C914BD78F7284F4" xml:space="preserve">
+    <value>Jamo</value>
+    <comment>Чамо</comment>
+  </data>
 </root>

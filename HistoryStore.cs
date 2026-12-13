@@ -905,6 +905,7 @@ public sealed class HistoryStore
             OcrChecks.SelfTest(dir, Check);
             ClipboardWatcher.SelfTest(dir, Check);
             StabilityChecks.Run(dir, Check);
+            SymbolsChecks.SelfTest(dir, Check);
             PanelWindow.SelfTestAnimation(dir, Check);
             PanelWindow.SelfTestSensitive(dir, Check);
             PanelWindow.SelfTestClipStack(dir, Check);
@@ -1413,13 +1414,14 @@ public sealed class HistoryStore
             var dash = sym2.Items.First(i => i.Char == "—");
             Check(SymbolCatalog.Matches(dash, "2014") && SymbolCatalog.Matches(dash, "U+2014") && SymbolCatalog.Matches(dash, UiText.T("Пунктуация"))
                   && !SymbolCatalog.Matches(dash, "валют"), "поиск символа по коду и группе");
-            string Found(string q) => string.Concat(sym2.Items.Where(i => !i.Pinned && SymbolCatalog.Matches(i, q)).Select(i => i.Char));
+            // Кана и чамо тоже находятся по латинской букве (c → ち, ㅊ): их проверяет SymbolsChecks, здесь только буквы и знаки.
+            string Found(string q) => string.Concat(sym2.Items.Where(i => !i.Pinned && i.Script == null && SymbolCatalog.Matches(i, q)).Select(i => i.Char));
             Check(Found("c") == "çćĉċčÇĆĈĊČ" && Found("C") == Found("c") && Found("ć") == "ć" && Found("l").Contains('ł') && Found("i").Contains('İ')
                   && Found("ae") == "æÆ" && Found("е").Contains('ё') && sym2.Items.Where(i => !i.Pinned).GroupBy(i => (i.Group, i.Char)).All(g => g.Count() == 1),
                 "поиск буквы с диакритикой по основной букве");
             panel.TabSymbols.IsChecked = true;
             panel.Search.Text = "c";
-            string Shown() => string.Concat(panel.SymbolList.Items.Cast<SymbolItem>().Select(i => i.Char));
+            string Shown() => string.Concat(panel.SymbolList.Items.Cast<SymbolItem>().Where(i => i.Script == null).Select(i => i.Char));
             foreach (var ch in "ććčččČ") sym2.Use(ch.ToString());
             Check(Shown() == "çćĉċčÇĆĈĊČ", "частые символы: порядок не меняется сразу, под мышью");
             sym2.Reorder();

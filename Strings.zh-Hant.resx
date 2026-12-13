@@ -680,9 +680,9 @@
     <value>以 ZIP 傳送</value>
     <comment>Отправить архивом .zip</comment>
   </data>
-  <data name="S014E31D7DE87112C" xml:space="preserve">
-    <value>依符號、字母（c → ć, č）、代碼（2014）或類別（貨幣）搜尋。</value>
-    <comment>Ищите по символу, букве (c → ć, č), коду (2014) или группе («валют»).</comment>
+  <data name="S340A0C94C8BBDEAE" xml:space="preserve">
+    <value>依符號、字母（c → ć, č）、讀音（ki → き, 木）、代碼（2014）或類別（貨幣）搜尋。</value>
+    <comment>Ищите по символу, букве (c → ć, č), чтению (ki → き, 木), коду (2014) или группе («валют»).</comment>
   </data>
   <data name="S4EBEB45A877CDD5E" xml:space="preserve">
     <value>儲存設定</value>
@@ -2444,4 +2444,44 @@
 <data name="S36C4BB15439FEF65" xml:space="preserve"><value>沒有開啟的視窗</value></data>
 <data name="S7468240EF2A9AE2A" xml:space="preserve"><value>其他所有應用程式</value></data>
 <data name="SB2C0810884F3EC72" xml:space="preserve"><value>為特定程式設定個別的替換：從執行中的應用程式選擇，或輸入視窗標題的一部分——這樣也能單獨指定瀏覽器中的某個網站。一般的 Ctrl+V 同樣適用。</value></data>
+  <data name="S2C737CBB7CC55F85" xml:space="preserve">
+    <value>平假名</value>
+    <comment>Хирагана</comment>
+  </data>
+  <data name="S09D39CD79B81F9A5" xml:space="preserve">
+    <value>片假名</value>
+    <comment>Катакана</comment>
+  </data>
+  <data name="S61735FA69E5F3FF8" xml:space="preserve">
+    <value>日語</value>
+    <comment>Японский</comment>
+  </data>
+  <data name="S64A1EFDCFC2FC8FB" xml:space="preserve">
+    <value>中文</value>
+    <comment>Китайский</comment>
+  </data>
+  <data name="S0D29816CA05DF01C" xml:space="preserve">
+    <value>韓語</value>
+    <comment>Корейский</comment>
+  </data>
+  <data name="SC6A3E4B4BAB02153" xml:space="preserve">
+    <value>音讀</value>
+    <comment>Он</comment>
+  </data>
+  <data name="SE07BDC1384F75B41" xml:space="preserve">
+    <value>訓讀</value>
+    <comment>Кун</comment>
+  </data>
+  <data name="SC35DD98C4474D296" xml:space="preserve">
+    <value>拼音</value>
+    <comment>Пиньинь</comment>
+  </data>
+  <data name="S1919A311997D1242" xml:space="preserve">
+    <value>讀音</value>
+    <comment>Чтение</comment>
+  </data>
+  <data name="S5C914BD78F7284F4" xml:space="preserve">
+    <value>字母</value>
+    <comment>Чамо</comment>
+  </data>
 </root>
