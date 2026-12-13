@@ -6,9 +6,9 @@ New-Item -ItemType Directory -Force $env:TMP | Out-Null
 $env:DOTNET_ROOT = Join-Path $StageRoot 'no-dotnet'
 $env:DOTNET_MULTILEVEL_LOOKUP = '0'
 $savedPath = $env:PATH
-function Check-Process([string]$Exe, [string[]]$Arguments) {
+function Check-Process([string]$Exe, [string[]]$Arguments, [int]$Timeout = 15000) {
     $process = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru -WindowStyle Hidden
-    if (!$process.WaitForExit(15000)) { $process.Kill(); throw "Timed out: $Exe" }
+    if (!$process.WaitForExit($Timeout)) { $process.Kill(); throw "Timed out: $Exe" }
     if ($process.ExitCode) { throw "Failed ($($process.ExitCode)): $Exe" }
 }
 try {
@@ -18,7 +18,7 @@ try {
     if ($product.ProductName -ne 'CopyBuffalo' -or $product.FileDescription -ne 'CopyBuffalo') { throw 'Incorrect app branding.' }
     $license = Join-Path $StageRoot 'main\LICENSE'
     if (!(Test-Path -LiteralPath $license) -or (Get-Content -LiteralPath $license -Raw) -notmatch 'MIT License[\s\S]+Copyright \(c\) 2026 Arkanoidvfx') { throw 'Missing CopyBuffalo MIT license.' }
-    Check-Process $exe @('--selftest', ('"' + (Join-Path $StageRoot 'distribution-selftest') + '"'))
+    Check-Process $exe @('--selftest', ('"' + (Join-Path $StageRoot 'distribution-selftest') + '"')) 60000 # as long as the regression runs: skin bakes made the suite about 20 s
     $audioDir = Join-Path $StageRoot 'audio-check'
     Check-Process $exe @('--audio-selftest', ('"' + $audioDir + '"'))
     foreach ($part in @('copybuffalo-ocr.exe','det\inference.onnx','det\inference.yml','rec\inference.onnx','rec\inference.yml','licenses\NOTICE.txt')) {
