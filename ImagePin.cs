@@ -145,10 +145,12 @@ sealed class ImagePin : Window
         if (next != style) Native.SetWindowLongPtr(_hwnd, Native.GWL_EXSTYLE, new IntPtr(next));
     }
 
-    /// <summary>The whole image is shown at the window's size; the part outside _view lies outside the clipped stage.</summary>
+    /// <summary>The whole image is shown at the window's size; the part outside _view lies outside the clipped stage.
+    /// One scale for both axes, from the width (crops and resizes keep it): a window whose height drifts from the crop
+    /// shows a little more or less of the picture instead of stretching it.</summary>
     void Fit()
     {
-        double w = _stage.ActualWidth / _view.Width, h = _stage.ActualHeight / _view.Height;
+        double w = _stage.ActualWidth / _view.Width, h = w * _height / _width;
         _image.Width = w; _image.Height = h;
         Canvas.SetLeft(_image, -_view.X * w);
         Canvas.SetTop(_image, -_view.Y * h);
@@ -356,6 +358,13 @@ sealed class ImagePin : Window
             SendMessage(shown._hwnd, 0x020A, new IntPtr(-120 << 16), IntPtr.Zero);
             check(Native.GetWindowRect(shown._hwnd, out var back) && back.Right - back.Left == 400 && back.Bottom - back.Top == 200,
                 "image pin: the wheel back scales it back");
+
+            // A vertical crop whose window height drifts from the crop must not stretch the picture.
+            shown._view = new Rect(0, .25, 1, .5);
+            Native.SetWindowPos(shown._hwnd, IntPtr.Zero, 100, 100, 400, 130, Native.SWP_NOACTIVATE | 0x4);
+            shown.UpdateLayout();
+            check(Math.Abs(shown._image.Width / shown._image.Height - 2) < .01,
+                $"image pin: a vertical crop never stretches the picture (picture {shown._image.Width:0}x{shown._image.Height:0})");
         }
         finally { shown.Close(); }
     }
