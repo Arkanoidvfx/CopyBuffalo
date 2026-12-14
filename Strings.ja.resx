@@ -2579,4 +2579,20 @@
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player のシークレットスキン：すべてのウィンドウ、メニュー、入力欄に{0}。Windows のテーマを置き換えます。</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>クエーサー</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>クエーサーへ渦巻くガスとレンズで歪んだ星々</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>Discord でサインイン</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>Discord でサインインすると、この PC にプレーヤーがなくても Moment Player のスキンがここに表示されます。</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>ブラウザーを開いています…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>ブラウザーでの確認を待っています…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>ページでコードを求められたら貼り付けてください。コードはクリップボードにあります。</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>ページをもう一度開く</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>Discord でサインイン済みです。この PC にプレーヤーがなくても Moment Player のスキンを使えます。</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>サインアウト</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>サーバーに接続できません。もう一度お試しください。</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>現在 Discord でのサインインは利用できません。後でもう一度お試しください。</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>サインイン情報をディスクに保存できませんでした。もう一度お試しください。</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>この Discord アカウントには Moment Player のプロフィールがありません。先にプレーヤーで Discord を連携してください。</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>サインインの時間切れです。最初からやり直してください。</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord のサインインが終了しました。もう一度サインインしてください。</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>ブラウザーを開けませんでした。</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>サインインページ用のコード</value></data>
 </root>

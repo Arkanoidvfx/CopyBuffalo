@@ -2579,4 +2579,20 @@
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Секретный скин из Moment Player: {0} во всех окнах, меню и полях. Заменяет тему Windows.</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>Квазар</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>газ, закрученный в квазар, и линзированные звёзды</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>Войти через Discord</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>Войдите через Discord, и скины из Moment Player будут здесь даже без плеера на этом компьютере.</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>Открываю браузер…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>Жду подтверждения в браузере…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>Если страница спросит код, вставьте его: он уже в буфере обмена.</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>Открыть страницу ещё раз</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>Вход через Discord: скины из Moment Player открыты и без плеера на этом компьютере.</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>Выйти</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>Нет связи с сервером. Попробуйте ещё раз.</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>Вход через Discord сейчас недоступен. Попробуйте позже.</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>Не удалось сохранить вход на диск. Попробуйте ещё раз.</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>У этого аккаунта Discord нет профиля Moment Player. Сначала подключите Discord в плеере.</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>Время входа вышло. Начните заново.</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>Вход через Discord закончился. Войдите снова.</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>Не удалось открыть браузер.</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>Код для страницы входа</value></data>
 </root>

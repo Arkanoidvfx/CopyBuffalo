@@ -1278,6 +1278,26 @@
                                         <local:SettingText x:Name="MomentAccountText" Grid.Column="1"/>
                                     </Grid>
                                 </ToggleButton>
+                                <!-- Вход через Discord (PanelWindow.Discord.cs): тот же профиль с сервера плеера, поэтому скины открыты и без плеера на этом ПК -->
+                                <DockPanel Margin="0,12,0,0">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Button x:Name="DiscordCancelButton" Margin="0,0,8,0" Padding="14,0" Visibility="Collapsed" Content="{local:Loc Key=S8FBE9B75CBDFBFA6}" Style="{StaticResource StandardButton}" Click="DiscordCancel_Click"/>
+                                        <Button x:Name="DiscordButton" MinWidth="170" Padding="14,0" Style="{StaticResource StandardButton}" Click="DiscordButton_Click"/>
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <Grid x:Name="DiscordAvatarBox" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                            <Ellipse Fill="{DynamicResource SubtleHover}"/>
+                                            <TextBlock x:Name="DiscordAvatarLetter" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                            <Ellipse x:Name="DiscordAvatar"/>
+                                        </Grid>
+                                        <local:SettingText x:Name="DiscordText" Grid.Column="1" MinHeight="40"/>
+                                    </Grid>
+                                </DockPanel>
+                                <!-- Код со страницы входа: панель прячется, когда браузер забирает фокус, поэтому он ещё и в буфере -->
+                                <TextBlock x:Name="DiscordCode" Margin="0,8,0,0" Visibility="Collapsed" FontFamily="{StaticResource MonoFont}" FontSize="22" FontWeight="SemiBold"
+                                           AutomationProperties.Name="{local:Loc Key=S82814F96F183C603}"/>
+                                <TextBlock x:Name="DiscordNote" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource CriticalText}" AutomationProperties.LiveSetting="Polite"/>
                             </StackPanel>
                         </ScrollViewer>
                         <ScrollViewer x:Name="LookSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">

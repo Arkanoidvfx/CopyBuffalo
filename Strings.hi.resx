@@ -2579,4 +2579,20 @@
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player की गुप्त स्किन: हर विंडो, मेनू और फ़ील्ड में {0}। Windows थीम की जगह लेती है।</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>क्वासर</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>क्वासर में घूमती गैस और लेंस से मुड़े तारे</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>Discord से साइन इन करें</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>Discord से साइन इन करें, फिर इस PC पर प्लेयर न होने पर भी Moment Player की स्किन यहाँ दिखेंगी।</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>ब्राउज़र खोल रहे हैं…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>ब्राउज़र में पुष्टि का इंतज़ार है…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>अगर पेज कोड माँगे, तो उसे पेस्ट करें: वह पहले से क्लिपबोर्ड पर है।</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>पेज फिर से खोलें</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>Discord से साइन इन है: इस PC पर प्लेयर न होने पर भी Moment Player की स्किन उपलब्ध हैं।</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>साइन आउट करें</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>सर्वर से कनेक्शन नहीं है। फिर से कोशिश करें।</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>Discord से साइन इन अभी उपलब्ध नहीं है। बाद में कोशिश करें।</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>साइन इन डिस्क पर सेव नहीं हो सका। फिर से कोशिश करें।</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>इस Discord खाते में Moment Player प्रोफ़ाइल नहीं है। पहले प्लेयर में Discord कनेक्ट करें।</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>साइन इन का समय खत्म हो गया। फिर से शुरू करें।</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord साइन इन खत्म हो गया। फिर से साइन इन करें।</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>ब्राउज़र नहीं खुल सका।</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>साइन इन पेज के लिए कोड</value></data>
 </root>

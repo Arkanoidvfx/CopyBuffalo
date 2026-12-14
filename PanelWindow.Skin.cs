@@ -112,10 +112,12 @@ partial class PanelWindow
     void RefreshPlayerSkins()
     {
         var account = MomentSource();
-        bool linked = account != null && MomentLinked(), anyLocked = false;
-        PlayerSkinSection.Visibility = account != null ? Visibility.Visible : Visibility.Collapsed;
-        if (account == null && _playerSkinTiles.Count == 0) return;
-        var ownedSkins = linked ? MomentCollection() : null;
+        var discord = DiscordAccount.Cached(); // профиль через Discord открывает скины и без плеера на этом ПК
+        bool local = account != null && MomentLinked(), linked = local || discord != null, anyLocked = false;
+        PlayerSkinSection.Visibility = account != null || discord != null ? Visibility.Visible : Visibility.Collapsed;
+        if (account == null && discord == null && _playerSkinTiles.Count == 0) return;
+        IReadOnlySet<string>? ownedSkins = !linked ? null : !local ? discord!.Owned
+            : discord == null ? MomentCollection() : MomentCollection().Union(discord.Owned).ToHashSet();
         string connect = UiText.T("Подключите аккаунт Moment Player в общих настройках: скины, которые выпали вам там, появятся здесь.");
         foreach (var skin in Skin.Player)
         {
@@ -140,7 +142,7 @@ partial class PanelWindow
             SkinShown = SkinKind.None;
             if (_vfxReady && Skin.Kind == skin.Kind) SkinChanged?.Invoke(SkinKind.None);
         }
-        string? note = account == null ? null : !linked ? connect
+        string? note = account == null && discord == null ? null : !linked ? connect
             : anyLocked ? UiText.T("Скины с замком ещё не выпали вам в Moment Player. Когда выпадут там из лутбокса, появятся и здесь.") : null;
         PlayerSkinLocked.Text = note ?? "";
         PlayerSkinLocked.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;

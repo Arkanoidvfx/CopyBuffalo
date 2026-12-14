@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -59,20 +60,31 @@ sealed partial record MomentAccount(string Id, string Nick, int Avatar)
             if (new FileInfo(conf) is { Exists: true, Length: < 4096 })
                 foreach (string line in File.ReadLines(conf))
                 {
-                    if (line.StartsWith("nick=")) nick = NickJunk().Replace(line[5..], "").Trim();
-                    else if (line.StartsWith("avatar=") && int.TryParse(line[7..], out int n) && n is >= 1 and <= AvatarMax) avatar = n;
+                    if (line.StartsWith("nick=")) nick = line[5..];
+                    else if (line.StartsWith("avatar=") && int.TryParse(line[7..], out int n)) avatar = n;
                 }
-            // Имя с чужого диска рисуется в настройках: длина как у сервера (2..24 знака), иначе имя по умолчанию.
-            if (nick == null || nick.EnumerateRunes().Count() is < 2 or > 24)
-                nick = NickFirst[Convert.ToInt32(id[..4], 16) % NickFirst.Length] + NickSecond[Convert.ToInt32(id[4..8], 16) % NickSecond.Length];
-            if (avatar == 0) avatar = Convert.ToInt32(id[8..14], 16) % AvatarMax + 1;
-            return new MomentAccount(id, nick, avatar);
+            return Describe(id, nick, avatar);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
-    /// <summary>Скин таймлайна выпал владельцу подключённого аккаунта: тогда он есть и в CopyBuffalo.</summary>
-    public static bool Unlocked(string skin) => Linked && Find() != null && OwnsTimeline(skin);
+    internal static bool IsId([NotNullWhen(true)] string? id) => id != null && IdPattern().IsMatch(id);
+
+    /// <summary>
+    /// Лицо профиля по правилам плеера, откуда бы оно ни пришло (с диска или с сервера через Discord). Имя рисуется в настройках:
+    /// чистим его и проверяем длину как сервер (2..24 знака), иначе — имя по умолчанию; аватар вне 1..20 — тоже по умолчанию.
+    /// </summary>
+    internal static MomentAccount Describe(string id, string? nick, int avatar)
+    {
+        nick = nick == null ? null : NickJunk().Replace(nick, "").Trim();
+        if (nick == null || nick.EnumerateRunes().Count() is < 2 or > 24)
+            nick = NickFirst[Convert.ToInt32(id[..4], 16) % NickFirst.Length] + NickSecond[Convert.ToInt32(id[4..8], 16) % NickSecond.Length];
+        if (avatar is < 1 or > AvatarMax) avatar = Convert.ToInt32(id[8..14], 16) % AvatarMax + 1;
+        return new MomentAccount(id, nick, avatar);
+    }
+
+    /// <summary>Скин таймлайна выпал владельцу подключённого аккаунта (плеер на этом ПК или вход через Discord): тогда он есть и в CopyBuffalo.</summary>
+    public static bool Unlocked(string skin) => Linked && Find() != null && OwnsTimeline(skin) || DiscordAccount.Cached()?.Owned.Contains(skin) == true;
 
     public static bool OwnsTimeline(string skin) => ReadOwnedTimelines().Contains(skin);
     public static IReadOnlySet<string> ReadOwnedTimelines() => ReadOwnedTimelines(ProfileDir);

@@ -2579,4 +2579,20 @@ Details: {1}</value>
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Secret Moment Player skin: {0} in every window, menu and field. Replaces the Windows theme.</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>Quasar</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>gas spiralling into a quasar and lensed stars</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>Sign in with Discord</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>Sign in with Discord to get your Moment Player skins here, even without the player on this PC.</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>Opening the browser…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>Waiting for confirmation in the browser…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>If the page asks for a code, paste it: it is already on the clipboard.</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>Open the page again</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>Signed in with Discord: your Moment Player skins are open here even without the player on this PC.</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>Sign out</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>No connection to the server. Try again.</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>Discord sign-in is not available right now. Try again later.</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>Could not save the sign-in to disk. Try again.</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>This Discord account has no Moment Player profile. Connect Discord in the player first.</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>The sign-in timed out. Start again.</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>The Discord sign-in has ended. Sign in again.</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>Could not open the browser.</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>Code for the sign-in page</value></data>
 </root>

@@ -14,7 +14,7 @@ namespace ArkCopyBuffer;
 public partial class App : Application
 {
     internal static Typeface TextTypeface { get; private set; } = null!;
-    static readonly string DataDir = Path.Combine(
+    internal static readonly string DataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ArkCopyBuffer");
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     internal const string SettingsKey = @"Software\ArkCopyBuffer";
@@ -160,6 +160,7 @@ public partial class App : Application
 
         _single = new Mutex(true, @"Local\ArkCopyBuffer", out bool first);
         if (!first) { Shutdown(); return; }
+        DiscordAccount.StatePath = Path.Combine(DataDir, "discord.dat"); // только настоящий запуск: проверки выше не видят вход владельца
 
         DispatcherUnhandledException += (_, ex) =>
         {

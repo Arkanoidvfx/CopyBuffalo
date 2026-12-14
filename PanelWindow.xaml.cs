@@ -1472,8 +1472,8 @@ partial class PanelWindow : Window
         if (changed) Motion.Enter(views[page], 0, 10);
         double step = tabs[page].Height + tabs[page].Margin.Bottom; // разделы одной высоты, полоска переезжает к выбранному
         Motion.To(Motion.Shift(SettingsNavMark), TranslateTransform.YProperty, SettingsNavList.Children.IndexOf(tabs[page]) * step, SettingsFlyout.IsVisible ? Motion.Slow : 0);
-        if (page == 0) RefreshMomentAccount();
-        if (page == 3) { RefreshPlayerSkins(); RefreshSkinChoices(); } // скин мог выпасть в плеере, пока панель была скрыта
+        if (page == 0) { RefreshMomentAccount(); RefreshDiscordProfile(); }
+        if (page == 3) { RefreshPlayerSkins(); RefreshSkinChoices(); RefreshDiscordProfile(); } // скин мог выпасть в плеере, пока панель была скрыта
         FitSettings();
     }
 

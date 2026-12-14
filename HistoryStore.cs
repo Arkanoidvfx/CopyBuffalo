@@ -982,6 +982,7 @@ public sealed class HistoryStore
             OcrChecks.SelfTest(dir, Check);
             ClipboardWatcher.SelfTest(dir, Check);
             MomentAccount.SelfTest(dir, Check);
+            DiscordAccount.SelfTest(dir, Check);
             StabilityChecks.Run(dir, Check);
             SymbolsChecks.SelfTest(dir, Check);
             var holdWrite = new TaskCompletionSource();

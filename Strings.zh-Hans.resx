@@ -2579,4 +2579,20 @@
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player 的秘密皮肤：{0}，覆盖所有窗口、菜单和输入框。替换 Windows 主题。</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>类星体</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>螺旋坠入类星体的气体与被透镜弯曲的星光</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>使用 Discord 登录</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>使用 Discord 登录后，即使这台电脑没有安装播放器，Moment Player 的皮肤也会出现在这里。</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>正在打开浏览器…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>正在等待浏览器中的确认…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>如果页面要求输入代码，直接粘贴即可：代码已在剪贴板中。</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>重新打开页面</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>已通过 Discord 登录：即使这台电脑没有安装播放器，也能使用 Moment Player 的皮肤。</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>退出登录</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>无法连接服务器。请重试。</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>目前无法使用 Discord 登录。请稍后再试。</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>无法将登录信息保存到磁盘。请重试。</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>此 Discord 账户没有 Moment Player 个人资料。请先在播放器中连接 Discord。</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>登录已超时。请重新开始。</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord 登录已失效。请重新登录。</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>无法打开浏览器。</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>登录页面的代码</value></data>
 </root>

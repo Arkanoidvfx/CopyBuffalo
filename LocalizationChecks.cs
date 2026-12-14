@@ -320,6 +320,7 @@ partial class PanelWindow
             LocalizationChecks.Require(worn == SkinKind.None && panel.SkinShown == SkinKind.None && !panel.SkinTile(SkinKind.Glass).IsEnabled,
                 "Disconnecting the account takes its skin off");
             panel.MomentSource = () => null;
+            CheckDiscord(panel, directory, Look, ShowPlayerSkins);
             Skin.Kind = startSkin; panel.SkinShown = startSkin; app.ApplyTheme(); panel.RefreshPanelTransparency();
             panel.ShowStorageSettings_Click(panel.StorageSettingsTab, new RoutedEventArgs());
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "storage.png"));
@@ -330,6 +331,127 @@ partial class PanelWindow
             LocalizationChecks.Save(panel.Root, 792, 1000, Path.Combine(directory, "replacement-full.png"));
         }
         finally { panel.Close(); }
+    }
+
+    /// <summary>
+    /// Строка «Discord»: сервер подменён, браузер и буфер тоже, файл входа — в папке проверки, так что вход владельца не трогается.
+    /// Вызывается без аккаунта плеера на этом ПК: скины открывает только профиль через Discord.
+    /// </summary>
+    static void CheckDiscord(PanelWindow panel, string directory, Action look, Action showPlayerSkins)
+    {
+        var (statePath, http, poll) = (DiscordAccount.StatePath, DiscordAccount.Http, DiscordAccount.PollEvery);
+        var answers = new Dictionary<string, (System.Net.HttpStatusCode, string)>();
+        var calls = new List<string>();
+        DiscordAccount.StatePath = Path.Combine(directory, "discord-ui", "discord.dat");
+        DiscordAccount.Http = DiscordAccount.NewClient(new DiscordAccount.FakeServer(request =>
+        {
+            string call = request.RequestUri!.AbsolutePath.Split('/')[^1];
+            lock (calls) calls.Add(call);
+            return answers.TryGetValue(call, out var answer) ? answer : (System.Net.HttpStatusCode.NotFound, "{}");
+        }));
+        DiscordAccount.PollEvery = TimeSpan.FromMilliseconds(20);
+        Uri? opened = null;
+        string? copied = null;
+        panel.OpenDiscordPage = page => opened = page;
+        panel.CopyDiscordCode = code => copied = code;
+        int Calls(string call) { lock (calls) return calls.Count(c => c == call); }
+        void General() { panel.ShowGeneralSettings_Click(panel.GeneralSettingsTab, new RoutedEventArgs()); panel.GeneralSettingsView.ScrollToEnd(); panel.Root.UpdateLayout(); }
+        void Press(Button button) => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        void Wait(int ms) { var waited = System.Diagnostics.Stopwatch.StartNew(); TextEditorWindow.PumpUntil(() => waited.ElapsedMilliseconds >= ms); }
+        string Label(Button button) => button.Content as string ?? "";
+        const string page = "https://discord.com/oauth2/authorize?response_type=code&client_id=1&scope=identify&state=cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        const string started = $$"""{"login_id":"cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","code":"042917","url":"{{page}}","expires_in":600}""";
+        const string profile = """{"status":"linked","party_id":"00010002000013aabbccddeeff001122","nick":null,"avatar":0,"owned":["orbit"],"save_at":null}""";
+        try
+        {
+            General();
+            LocalizationChecks.Require(Label(panel.DiscordButton) == UiText.T("Войти через Discord") && panel.DiscordAvatarBox.Visibility == Visibility.Collapsed
+                && panel.DiscordText.Hint == UiText.T("Войдите через Discord, и скины из Moment Player будут здесь даже без плеера на этом компьютере.")
+                && panel.DiscordCode.Visibility == Visibility.Collapsed && panel.DiscordNote.Visibility == Visibility.Collapsed
+                && panel.MomentAccountMissing.Visibility == Visibility.Visible, "Signed out, the Discord row offers a sign-in under the missing local account");
+            var button = panel.DiscordButton.TranslatePoint(new Point(), panel.Root);
+            LocalizationChecks.Require(button.X >= 0 && button.X + panel.DiscordButton.ActualWidth <= panel.Root.ActualWidth && panel.DiscordButton.ActualHeight < 48,
+                "The Discord button fits on one line");
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "discord-out.png"));
+
+            answers["start"] = (System.Net.HttpStatusCode.ServiceUnavailable, """{"error":"not_configured"}""");
+            Press(panel.DiscordButton);
+            TextEditorWindow.PumpUntil(() => panel.DiscordNote.Visibility == Visibility.Visible);
+            LocalizationChecks.Require(panel.DiscordNote.Text == UiText.T("Вход через Discord сейчас недоступен. Попробуйте позже.")
+                && opened == null && copied == null && panel.DiscordButton.Visibility == Visibility.Visible, "A server without Discord sign-in says so and opens nothing");
+            General();
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "discord-error.png"));
+
+            answers["start"] = (System.Net.HttpStatusCode.OK, started);
+            answers["finish"] = (System.Net.HttpStatusCode.OK, """{"status":"pending"}""");
+            Press(panel.DiscordButton);
+            TextEditorWindow.PumpUntil(() => panel.DiscordCode.Visibility == Visibility.Visible && Calls("finish") > 0);
+            LocalizationChecks.Require(opened?.AbsoluteUri == page && copied == "042917" && panel.DiscordCode.Text == "042 917"
+                && panel.DiscordCancelButton.Visibility == Visibility.Visible && panel.DiscordNote.Visibility == Visibility.Collapsed
+                && panel.DiscordText.Title == UiText.T("Жду подтверждения в браузере…") && Label(panel.DiscordButton) == UiText.T("Открыть страницу ещё раз"),
+                "A started sign-in opens Discord's page, puts the code on the clipboard, shows it and keeps polling");
+            General();
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "discord-waiting.png"));
+            opened = null;
+            Press(panel.DiscordButton);
+            LocalizationChecks.Require(opened?.AbsoluteUri == page && Calls("start") == 2, "Waiting, the button opens the same page again instead of a new sign-in");
+            Press(panel.DiscordCancelButton);
+            int polls = Calls("finish");
+            Wait(200);
+            LocalizationChecks.Require(Calls("finish") == polls && panel.DiscordCode.Visibility == Visibility.Collapsed && panel.DiscordCancelButton.Visibility == Visibility.Collapsed
+                && Label(panel.DiscordButton) == UiText.T("Войти через Discord") && DiscordAccount.Cached() == null,
+                $"Cancel stops waiting and polling (finish {polls} -> {Calls("finish")}, code {panel.DiscordCode.Visibility}, cancel {panel.DiscordCancelButton.Visibility}, button «{Label(panel.DiscordButton)}»)");
+
+            answers["finish"] = (System.Net.HttpStatusCode.OK, """{"status":"no_profile"}""");
+            Press(panel.DiscordButton);
+            TextEditorWindow.PumpUntil(() => panel.DiscordNote.Visibility == Visibility.Visible);
+            LocalizationChecks.Require(panel.DiscordNote.Text == UiText.T("У этого аккаунта Discord нет профиля Moment Player. Сначала подключите Discord в плеере.")
+                && panel.DiscordCode.Visibility == Visibility.Collapsed && DiscordAccount.Cached() == null, "A Discord user without a player profile is told where to connect first");
+
+            answers["finish"] = (System.Net.HttpStatusCode.OK, profile);
+            Press(panel.DiscordButton);
+            TextEditorWindow.PumpUntil(() => panel.DiscordAvatarBox.Visibility == Visibility.Visible);
+            LocalizationChecks.Require(panel.DiscordText.Title == "KrabBaron" && panel.DiscordAvatarLetter.Text == "K" && Label(panel.DiscordButton) == UiText.T("Выйти")
+                && panel.DiscordNote.Visibility == Visibility.Collapsed && panel.DiscordCode.Visibility == Visibility.Collapsed
+                && panel.MomentAccountMissing.Visibility == Visibility.Collapsed && DiscordAccount.Cached()?.Owned.Contains("orbit") == true,
+                "A finished sign-in shows the profile in place of «no account found»");
+            General();
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "discord-linked.png"));
+            look();
+            LocalizationChecks.Require(panel.PlayerSkinSection.Visibility == Visibility.Visible && panel.SkinTile(SkinKind.Glass).IsEnabled && !panel.SkinTile(SkinKind.Ocean).IsEnabled
+                && panel.PlayerSkinConnect.Visibility == Visibility.Collapsed && Calls("profile") == 0,
+                "Skins the Discord profile owns open without the player, with no second server call right after sign-in");
+            showPlayerSkins();
+            LocalizationChecks.Save(panel.Root, 792, 650, Path.Combine(directory, "discord-skins.png"));
+
+            // Discord отключили в плеере: следующее обновление профиля получает 401 и вход здесь кончается.
+            answers["profile"] = (System.Net.HttpStatusCode.Unauthorized, """{"error":"signed_out"}""");
+            panel._discordFetchedAt = DateTime.MinValue;
+            General();
+            TextEditorWindow.PumpUntil(() => panel.DiscordNote.Visibility == Visibility.Visible);
+            LocalizationChecks.Require(Calls("profile") == 1 && DiscordAccount.Cached() == null && panel.DiscordNote.Text == UiText.T("Вход через Discord закончился. Войдите снова.")
+                && Label(panel.DiscordButton) == UiText.T("Войти через Discord") && panel.MomentAccountMissing.Visibility == Visibility.Visible,
+                "A session the player ended is dropped on the next refresh, with a note");
+
+            Press(panel.DiscordButton);
+            TextEditorWindow.PumpUntil(() => panel.DiscordAvatarBox.Visibility == Visibility.Visible);
+            General(); look(); General();
+            LocalizationChecks.Require(Calls("profile") == 1 && panel.DiscordNote.Visibility == Visibility.Collapsed,
+                "Settings opened again within two minutes of the last refresh do not ask the server again, and a new sign-in clears the old note");
+            answers["signout"] = (System.Net.HttpStatusCode.OK, """{"ok":true}""");
+            Press(panel.DiscordButton);
+            LocalizationChecks.Require(DiscordAccount.Cached() == null && Label(panel.DiscordButton) == UiText.T("Войти через Discord")
+                && panel.DiscordAvatarBox.Visibility == Visibility.Collapsed && panel.MomentAccountMissing.Visibility == Visibility.Visible, "Sign-out takes effect at once");
+            TextEditorWindow.PumpUntil(() => Calls("signout") == 1);
+            LocalizationChecks.Require(Calls("signout") == 1, "Sign-out tells the server");
+            look();
+            LocalizationChecks.Require(panel.PlayerSkinSection.Visibility == Visibility.Collapsed, "Signed out and without the player, the player skins are hidden again");
+        }
+        finally
+        {
+            panel._discordWork?.Cancel();
+            (DiscordAccount.StatePath, DiscordAccount.Http, DiscordAccount.PollEvery) = (statePath, http, poll);
+        }
     }
 }
 

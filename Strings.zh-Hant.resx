@@ -2579,4 +2579,20 @@
   <data name="SE3F0A8F76DA5AFDC" xml:space="preserve"><value>Moment Player 的秘密皮膚：{0}，覆蓋所有視窗、選單和輸入框。取代 Windows 主題。</value></data>
   <data name="SF7802317A282595F" xml:space="preserve"><value>類星體</value></data>
   <data name="SAE3D250E8701BF23" xml:space="preserve"><value>螺旋墜入類星體的氣體與被透鏡彎曲的星光</value></data>
+  <data name="S9F00AD54AEA544C4" xml:space="preserve"><value>使用 Discord 登入</value></data>
+  <data name="SBD0043A8679A3538" xml:space="preserve"><value>使用 Discord 登入後，即使這部電腦沒有安裝播放器，Moment Player 的外觀也會出現在這裡。</value></data>
+  <data name="S311A04825AD167C9" xml:space="preserve"><value>正在開啟瀏覽器…</value></data>
+  <data name="S137B8CD39ACB9A3D" xml:space="preserve"><value>正在等待瀏覽器中的確認…</value></data>
+  <data name="S78D3025E049AC72F" xml:space="preserve"><value>如果頁面要求輸入代碼，直接貼上即可：代碼已在剪貼簿中。</value></data>
+  <data name="S05B5A9839FB97F40" xml:space="preserve"><value>重新開啟頁面</value></data>
+  <data name="S1DA95D006B24FD2A" xml:space="preserve"><value>已透過 Discord 登入：即使這部電腦沒有安裝播放器，也能使用 Moment Player 的外觀。</value></data>
+  <data name="S5690C2E63B9DA5A0" xml:space="preserve"><value>登出</value></data>
+  <data name="SE755EB55E7E1A4FD" xml:space="preserve"><value>無法連線到伺服器。請再試一次。</value></data>
+  <data name="S790F68F539462D67" xml:space="preserve"><value>目前無法使用 Discord 登入。請稍後再試。</value></data>
+  <data name="S3F93DC84D03C7824" xml:space="preserve"><value>無法將登入資訊儲存到磁碟。請再試一次。</value></data>
+  <data name="S6AC5CE2325D5C079" xml:space="preserve"><value>此 Discord 帳戶沒有 Moment Player 個人檔案。請先在播放器中連結 Discord。</value></data>
+  <data name="S735175E36069585B" xml:space="preserve"><value>登入已逾時。請重新開始。</value></data>
+  <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord 登入已失效。請重新登入。</value></data>
+  <data name="S85301415E2E51553" xml:space="preserve"><value>無法開啟瀏覽器。</value></data>
+  <data name="S82814F96F183C603" xml:space="preserve"><value>登入頁面的代碼</value></data>
 </root>

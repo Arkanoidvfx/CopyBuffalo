@@ -17,14 +17,16 @@ partial class PanelWindow
     /// <summary>Читает профиль плеера заново: аккаунт мог появиться или смениться, пока панель была скрыта.</summary>
     void RefreshMomentAccount()
     {
+        RefreshDiscord();
         var account = MomentSource();
         bool linked = account != null && MomentLinked();
         _loadingMoment = true;
         MomentAccountToggle.IsChecked = linked;
         _loadingMoment = false;
         // Выключенный переключатель бледнел бы вместе с подсказкой, а она здесь главное: без аккаунта показываем только её.
+        // Профиль, пришедший через Discord, — тоже аккаунт: «не найден» над ним только путал бы.
         MomentAccountToggle.Visibility = account == null ? Visibility.Collapsed : Visibility.Visible;
-        MomentAccountMissing.Visibility = account == null ? Visibility.Visible : Visibility.Collapsed;
+        MomentAccountMissing.Visibility = account == null && DiscordAccount.Cached() == null ? Visibility.Visible : Visibility.Collapsed;
         if (account == null) return;
         MomentAccountText.Title = account.Nick;
         MomentAccountText.Hint = linked ? UiText.T("Подключён к CopyBuffalo") : UiText.T("Подключить этот аккаунт к CopyBuffalo");
