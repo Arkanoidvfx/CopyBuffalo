@@ -103,7 +103,7 @@ sealed class ImagePin : Window
     {
         var close = new MenuItem { Header = UiText.T("Закрыть"), Tag = "" };
         close.Click += (_, _) => Close();
-        var slider = new Slider { Minimum = 20, Maximum = 100, Value = 100, Width = 150, Margin = new Thickness(0, 6, 0, 0),
+        var slider = new Slider { Minimum = 20, Maximum = 100, Value = 100, Width = 150, IsMoveToPointEnabled = true, Margin = new Thickness(0, 6, 0, 0),
                                   SmallChange = 5, LargeChange = 10 };
         var label = new TextBlock();
         void ShowOpacity() => label.Text = $"{UiText.T("Непрозрачность")}  {slider.Value:0}%";
