@@ -29,9 +29,16 @@ open class SendActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) { finish(); return }
+        if (!Pc.load(this).complete) {
+            toast(getString(R.string.unpaired_body))
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            finish()
+            return
+        }
         when {
             intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true -> sendImage(streamUri())
-            intent.action == Intent.ACTION_SEND -> send(intent.getStringExtra(Intent.EXTRA_TEXT))
+            intent.action == Intent.ACTION_SEND -> send(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
             this is ClipboardActivity && intent.action == ACTION_SEND_CLIPBOARD -> pending = true
             else -> finish()
         }
@@ -46,13 +53,13 @@ open class SendActivity : Activity() {
         if (!hasFocus || !pending) return
         pending = false
         val clip = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
-        send(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString())
+        send(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString())
     }
 
     private fun send(text: String?) {
         if (text.isNullOrBlank()) { toast(getString(R.string.nothing_to_send)); finish(); return }
         thread {
-            val error = Pc.send(this, text)
+            val error = Pc.send(this, text)?.let { Pc.message(this, it) }
             runOnUiThread { toast(error ?: getString(R.string.sent_to_pc)); finish() }
         }
     }
@@ -79,8 +86,12 @@ open class SendActivity : Activity() {
                 }
                 when {
                     bytes == null || bytes.isEmpty() -> getString(R.string.image_unreadable)
-                    mime == "image/png" || mime == "image/jpeg" -> Pc.sendImage(this, bytes, mime)
-                    else -> reencode(bytes)?.let { Pc.sendImage(this, it, "image/jpeg") } ?: getString(R.string.image_unreadable)
+                    mime == "image/png" || mime == "image/jpeg" -> Pc.sendImage(this, bytes, mime)?.let { Pc.message(this, it) }
+                    else -> {
+                        val jpeg = reencode(bytes)
+                        if (jpeg == null) getString(R.string.image_unreadable)
+                        else Pc.sendImage(this, jpeg, "image/jpeg")?.let { Pc.message(this, it) }
+                    }
                 }
             } catch (e: Exception) { getString(R.string.image_unreadable) }
             runOnUiThread { toast(error ?: getString(R.string.sent_to_pc)); finish() }

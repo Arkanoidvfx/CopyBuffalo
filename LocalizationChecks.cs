@@ -333,6 +333,20 @@ partial class PanelWindow
             panel.Phone = phone;
             panel.ShowPhoneSettings_Click(panel.PhoneSettingsTab, new RoutedEventArgs());
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "phone.png"));
+            if (panel.PhoneCopyButton.IsEnabled)
+            {
+                LocalizationChecks.Require(panel.PhoneToken.Text.Length == 0, "Manual code starts hidden");
+                panel.PhoneManual_Click(panel.PhoneManual, new RoutedEventArgs());
+                LocalizationChecks.Require(panel.PhoneToken.Text == phone.PairingCode, "Manual setup shows the current code");
+                panel.PhoneMode_Click(panel.PhoneMode, new RoutedEventArgs());
+                LocalizationChecks.Require(!panel.PhoneCopyButton.IsEnabled && panel.PhoneToken.Text.Length == 0,
+                    "Download mode clears the pairing code");
+            }
+            phone.Enabled = false;
+            panel.RefreshPhone();
+            LocalizationChecks.Require(panel.PhoneQr.Source != null && !panel.PhoneCopyButton.IsEnabled &&
+                panel.PhoneMode.Visibility == Visibility.Collapsed, "Install QR available without enabling receiving");
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "phone-install.png"));
         }
         finally { panel.Close(); }
     }

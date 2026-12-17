@@ -1,0 +1,12 @@
+<resources>
+    <color name="ic_launcher_background">#241712</color>
+    <color name="paper">#181614</color>
+    <color name="ink">#FFF4E6</color>
+    <color name="soft">#C9BBB0</color>
+    <color name="accent">#FFB278</color>
+    <color name="tint">#43291C</color>
+    <color name="solid">#FFB178</color>
+    <color name="on_solid">#27150C</color>
+    <color name="success">#82DDB5</color>
+    <bool name="light">false</bool>
+</resources>

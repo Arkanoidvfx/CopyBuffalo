@@ -3,6 +3,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -19,7 +23,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Only our Quick Settings tile may trigger a clipboard read. -->
+        <activity android:name=".PairScanner" android:exported="false" android:screenOrientation="portrait"
+            android:theme="@style/zxing_CaptureTheme" />
+
+        <!-- Only our own controls may trigger a clipboard read. -->
         <activity
             android:name=".ClipboardActivity"
             android:exported="false"

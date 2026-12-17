@@ -2609,4 +2609,13 @@
   <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord 登录已失效。请重新登录。</value></data>
   <data name="S85301415E2E51553" xml:space="preserve"><value>无法打开浏览器。</value></data>
   <data name="S82814F96F183C603" xml:space="preserve"><value>登录页面的代码</value></data>
+  <data name="S29DE3C4EFB37253D" xml:space="preserve"><value>接收手机上的文字和照片</value></data>
+  <data name="S7D9A21C3C54C8FDE" xml:space="preserve"><value>将收到的内容复制到剪贴板</value></data>
+  <data name="S33391AEB059A40E4" xml:space="preserve"><value>获取 Android 应用</value></data>
+  <data name="S57A82DF06785B504" xml:space="preserve"><value>配对码</value></data>
+  <data name="S4A25A0F6AA399291" xml:space="preserve"><value>使用手机相机扫码。打开从 GitHub 下载的 CopyBuffaloPhone.apk，点击安装。</value></data>
+  <data name="S62112AA46C0D8C93" xml:space="preserve"><value>将两台设备连接到同一网络。在 CopyBuffalo Phone 中点击 Scan pairing code。请勿向他人透露此码。</value></data>
+  <data name="SF9B6DA90D6B56438" xml:space="preserve"><value>手动设置</value></data>
+  <data name="S1286FA7483655C52" xml:space="preserve"><value>安装完成后返回配对码。</value></data>
+  <data name="S415031B8662BD24C" xml:space="preserve"><value>然后开启上方的接收开关。</value></data>
 </root>

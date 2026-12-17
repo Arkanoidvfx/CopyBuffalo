@@ -9,7 +9,7 @@ namespace ArkCopyBuffer;
 partial class PanelWindow
 {
     PhoneListener? _phone;
-    bool _loadingPhone;
+    bool _loadingPhone, _showDownload;
     public PhoneListener? Phone { get => _phone; set { _phone = value; RefreshPhone(); } }
 
     void RefreshPhone()
@@ -22,14 +22,38 @@ partial class PanelWindow
         var host = PhoneListener.LanAddress();
         PhoneHost.Text = host ?? "—";
         PhonePort.Text = PhoneListener.Port.ToString();
-        PhoneToken.Text = _phone.PairingCode;
+        PhoneToken.Text = "";
+        PhoneDetails.Visibility = Visibility.Collapsed;
         PhoneStatus.Text = _phone.Error != null ? UiText.F($"Порт {PhoneListener.Port} занят: {_phone.Error}")
             : host == null ? UiText.T("Сеть не найдена: подключите ПК к локальной сети.")
             : _phone.Enabled ? UiText.F($"Приём включён · порт {PhoneListener.Port}") : UiText.T("Приём выключен");
-        // QR только при включённом приёме: иначе телефон сканирует код, а порт закрыт — «PC not reachable».
         bool ready = host != null && _phone.Enabled && _phone.Error == null;
-        PhoneQr.Source = ready ? QrImage(_phone.Pairing(host!)) : null;
-        PhoneCopyButton.IsEnabled = ready;
+        bool pairing = ready && !_showDownload;
+        var install = UiText.T("Установить на Android");
+        var pair = UiText.T("Код сопряжения");
+        PhoneHeading.Text = pairing ? pair : install;
+        PhoneGuide.Text = pairing ? UiText.T("Подключите оба устройства к одной сети. В CopyBuffalo Phone нажмите «Сканировать код» и наведите камеру на этот QR-код. Никому его не показывайте.")
+            : UiText.T("Наведите камеру телефона на код. Откройте CopyBuffaloPhone.apk с GitHub и нажмите «Установить».") + " " +
+              (ready ? UiText.T("После установки вернитесь к коду сопряжения.") : !_phone.Enabled ? UiText.T("Затем включите приём выше.") : "");
+        PhoneQr.Source = QrImage(pairing ? _phone.Pairing(host!) : AppUpdater.PhoneDownload);
+        PhoneMode.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
+        PhoneMode.Content = pairing ? install : pair;
+        PhoneManual.Visibility = pairing ? Visibility.Visible : Visibility.Collapsed;
+        PhoneCopyButton.IsEnabled = pairing;
+    }
+
+    void PhoneMode_Click(object sender, RoutedEventArgs e)
+    {
+        _showDownload = !_showDownload;
+        RefreshPhone();
+    }
+
+    void PhoneManual_Click(object sender, RoutedEventArgs e)
+    {
+        bool reveal = PhoneDetails.Visibility != Visibility.Visible && PhoneCopyButton.IsEnabled;
+        PhoneToken.Text = reveal ? _phone!.PairingCode : "";
+        PhoneDetails.Visibility = reveal ? Visibility.Visible : Visibility.Collapsed;
+        if (reveal) PhoneSettingsView.ScrollToEnd();
     }
 
     internal static BitmapSource QrImage(string payload)
@@ -50,6 +74,7 @@ partial class PanelWindow
     {
         if (_loadingPhone || _phone == null) return;
         _phone.SetsClipboard = PhoneClipboardToggle.IsChecked == true;
+        if (sender == PhoneToggle) _showDownload = false;
         _phone.Enabled = PhoneToggle.IsChecked == true;
         RefreshPhone();
     }

@@ -2609,4 +2609,13 @@
   <data name="SACB275C3954961E9" xml:space="preserve"><value>Вход через Discord закончился. Войдите снова.</value></data>
   <data name="S85301415E2E51553" xml:space="preserve"><value>Не удалось открыть браузер.</value></data>
   <data name="S82814F96F183C603" xml:space="preserve"><value>Код для страницы входа</value></data>
+  <data name="S29DE3C4EFB37253D" xml:space="preserve"><value>Принимать текст и фото с телефона</value></data>
+  <data name="S7D9A21C3C54C8FDE" xml:space="preserve"><value>Сразу помещать в буфер обмена</value></data>
+  <data name="S33391AEB059A40E4" xml:space="preserve"><value>Установить на Android</value></data>
+  <data name="S57A82DF06785B504" xml:space="preserve"><value>Код сопряжения</value></data>
+  <data name="S4A25A0F6AA399291" xml:space="preserve"><value>Наведите камеру телефона на код. Откройте CopyBuffaloPhone.apk с GitHub и нажмите «Установить».</value></data>
+  <data name="S62112AA46C0D8C93" xml:space="preserve"><value>Подключите оба устройства к одной сети. В CopyBuffalo Phone нажмите «Сканировать код» и наведите камеру на этот QR-код. Никому его не показывайте.</value></data>
+  <data name="SF9B6DA90D6B56438" xml:space="preserve"><value>Ручная настройка</value></data>
+  <data name="S1286FA7483655C52" xml:space="preserve"><value>После установки вернитесь к коду сопряжения.</value></data>
+  <data name="S415031B8662BD24C" xml:space="preserve"><value>Затем включите приём выше.</value></data>
 </root>

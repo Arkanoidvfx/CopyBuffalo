@@ -2609,4 +2609,13 @@
   <data name="SACB275C3954961E9" xml:space="preserve"><value>Discord のサインインが終了しました。もう一度サインインしてください。</value></data>
   <data name="S85301415E2E51553" xml:space="preserve"><value>ブラウザーを開けませんでした。</value></data>
   <data name="S82814F96F183C603" xml:space="preserve"><value>サインインページ用のコード</value></data>
+  <data name="S29DE3C4EFB37253D" xml:space="preserve"><value>スマートフォンからテキストと写真を受信</value></data>
+  <data name="S7D9A21C3C54C8FDE" xml:space="preserve"><value>受信した項目をクリップボードにコピー</value></data>
+  <data name="S33391AEB059A40E4" xml:space="preserve"><value>Android 版を入手</value></data>
+  <data name="S57A82DF06785B504" xml:space="preserve"><value>ペア設定コード</value></data>
+  <data name="S4A25A0F6AA399291" xml:space="preserve"><value>スマートフォンのカメラで読み取り、GitHub から取得した CopyBuffaloPhone.apk を開いてインストールします。</value></data>
+  <data name="S62112AA46C0D8C93" xml:space="preserve"><value>両方の端末を同じネットワークに接続し、CopyBuffalo Phone で「Scan pairing code」をタップします。このコードは他人に見せないでください。</value></data>
+  <data name="SF9B6DA90D6B56438" xml:space="preserve"><value>手動設定</value></data>
+  <data name="S1286FA7483655C52" xml:space="preserve"><value>インストール後、ペア設定コードに戻ります。</value></data>
+  <data name="S415031B8662BD24C" xml:space="preserve"><value>次に上の受信をオンにします。</value></data>
 </root>

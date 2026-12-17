@@ -21,9 +21,13 @@ Versions 0.2.3 and older need one manual upgrade to 0.2.4 because the
 installer filename has changed. Later updates use CopyBuffalo-Setup.exe.
 
 ANDROID (OPTIONAL)
-Install CopyBuffaloPhone.apk from the same release. Remove the old debug
-build first. Enable Settings > Phone on the PC, allow private networks
-if prompted, then scan the new QR code. Keep the pairing code private.
+For Android 8 or later, open Settings > Phone on the PC. Use your phone
+camera to scan Get the Android app, or open CopyBuffaloPhone.apk from
+this release. Uninstall the old debug build first. Tap Install and Open.
+Use the same private network on both devices. Enable receiving on the PC.
+In CopyBuffalo Phone, tap Scan pairing code and scan the new private code.
+Tap Send a test message and press Win+V on the PC. Android updates use the
+signed APK. Keep your pairing code private.
 
 USE
 Copy normally, then press Win+V to find and paste a saved entry.

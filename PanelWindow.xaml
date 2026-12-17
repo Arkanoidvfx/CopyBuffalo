@@ -1567,21 +1567,26 @@
                         <ScrollViewer x:Name="PhoneSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
                             <StackPanel Margin="24,18,20,20">
                                 <TextBlock Text="{local:Loc Key=S822F9FD9BA2D117E}" Style="{StaticResource SettingsTitle}"/>
-                                <ToggleButton x:Name="PhoneToggle" Style="{StaticResource SettingToggle}" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S30145146CB667514}">
-                                    <local:SettingText Title="{local:Loc Key=S30145146CB667514}" Hint="{local:Loc Key=SB489324C4EC60F8F}"/>
+                                <ToggleButton x:Name="PhoneToggle" Style="{StaticResource SettingToggle}" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S29DE3C4EFB37253D}">
+                                    <local:SettingText Title="{local:Loc Key=S29DE3C4EFB37253D}" Hint="{local:Loc Key=SB489324C4EC60F8F}"/>
                                 </ToggleButton>
-                                <ToggleButton x:Name="PhoneClipboardToggle" Style="{StaticResource SettingToggle}" IsChecked="True" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S17424EB150B417D3}">
-                                    <local:SettingText Title="{local:Loc Key=S17424EB150B417D3}"/>
+                                <ToggleButton x:Name="PhoneClipboardToggle" Style="{StaticResource SettingToggle}" IsChecked="True" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S7D9A21C3C54C8FDE}">
+                                    <local:SettingText Title="{local:Loc Key=S7D9A21C3C54C8FDE}"/>
                                 </ToggleButton>
                                 <TextBlock x:Name="PhoneStatus" Style="{StaticResource SettingsNote}" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock Text="{local:Loc Key=SAB71AFB97F2E9EA6}" Style="{StaticResource SettingsHeading}"/>
-                                <TextBlock Text="{local:Loc Key=S6DD75BD110D44A90}" Style="{StaticResource SettingsNote}" Margin="0,0,0,12"/>
+                                <TextBlock x:Name="PhoneHeading" Style="{StaticResource SettingsHeading}" Margin="0,18,0,10"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                     <Border Background="White" CornerRadius="6" Padding="6" VerticalAlignment="Top">
-                                        <Image x:Name="PhoneQr" Width="168" Height="168" RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True" AutomationProperties.Name="{local:Loc Key=S6DD75BD110D44A90}"/>
+                                        <Image x:Name="PhoneQr" Width="168" Height="168" RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True" AutomationProperties.Name="{Binding ElementName=PhoneHeading, Path=Text}"/>
                                     </Border>
-                                    <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="PhoneGuide" Style="{StaticResource SettingsNote}" Margin="0"/>
+                                        <Button x:Name="PhoneMode" Style="{StaticResource StandardButton}" Margin="0,12,0,0" HorizontalAlignment="Left" Click="PhoneMode_Click"/>
+                                        <Button x:Name="PhoneManual" Content="{local:Loc Key=SF9B6DA90D6B56438}" Style="{StaticResource StandardButton}" Margin="0,6,0,0" HorizontalAlignment="Left" Click="PhoneManual_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel x:Name="PhoneDetails" Margin="0,16,0,0" Visibility="Collapsed">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions><RowDefinition MinHeight="26"/><RowDefinition MinHeight="26"/><RowDefinition MinHeight="26"/></Grid.RowDefinitions>
@@ -1596,8 +1601,7 @@
                                             <Button x:Name="PhoneCopyButton" Content="{local:Loc Key=S1ECDDF40BFEB28AB}" Style="{StaticResource StandardButton}" Click="PhoneCopy_Click" Margin="0,0,8,0"/>
                                             <Button Content="{local:Loc Key=S1A0517BFD5DCF6AA}" Style="{StaticResource StandardButton}" Click="PhoneRegenerate_Click"/>
                                         </StackPanel>
-                                    </StackPanel>
-                                </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

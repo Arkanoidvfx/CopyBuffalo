@@ -2609,4 +2609,13 @@ Details: {1}</value>
   <data name="SACB275C3954961E9" xml:space="preserve"><value>The Discord sign-in has ended. Sign in again.</value></data>
   <data name="S85301415E2E51553" xml:space="preserve"><value>Could not open the browser.</value></data>
   <data name="S82814F96F183C603" xml:space="preserve"><value>Code for the sign-in page</value></data>
+  <data name="S29DE3C4EFB37253D" xml:space="preserve"><value>Receive text and photos from your phone</value></data>
+  <data name="S7D9A21C3C54C8FDE" xml:space="preserve"><value>Copy received items to the clipboard</value></data>
+  <data name="S33391AEB059A40E4" xml:space="preserve"><value>Get the Android app</value></data>
+  <data name="S57A82DF06785B504" xml:space="preserve"><value>Pairing code</value></data>
+  <data name="S4A25A0F6AA399291" xml:space="preserve"><value>Scan with your phone camera. Open CopyBuffaloPhone.apk from GitHub and tap Install.</value></data>
+  <data name="S62112AA46C0D8C93" xml:space="preserve"><value>Use the same network on both devices. Open CopyBuffalo Phone and tap Scan pairing code. Keep this code private.</value></data>
+  <data name="SF9B6DA90D6B56438" xml:space="preserve"><value>Manual setup</value></data>
+  <data name="S1286FA7483655C52" xml:space="preserve"><value>After installing, return to the pairing code.</value></data>
+  <data name="S415031B8662BD24C" xml:space="preserve"><value>Then turn on receiving above.</value></data>
 </root>

@@ -1,104 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/page" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/paper" android:fillViewport="true">
+    <LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp" android:paddingTop="8dp" android:paddingBottom="14dp" android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/intro"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:layout_marginBottom="16dp" />
-
-        <Button
-            android:id="@+id/scan"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/scan_qr"
-            android:layout_marginBottom="20dp" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/host">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/host"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textUri"
-                android:singleLine="true" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/port">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/port"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:singleLine="true" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:hint="@string/code">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/token"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textVisiblePassword|textNoSuggestions"
-                android:singleLine="true"
-                android:typeface="monospace" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="16dp">
-            <Button
-                android:id="@+id/test"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="@string/test" />
-            <Button
-                android:id="@+id/save"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:text="@string/save" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <ImageView android:layout_width="32dp" android:layout_height="36dp" android:src="@drawable/buffalo" android:importantForAccessibility="no"/>
+            <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp"
+                android:textStyle="bold" android:textSize="19sp" android:letterSpacing="-0.035" android:text="CopyBuffalo"/>
+            <Button android:id="@+id/help" style="@style/Action" android:layout_width="wrap_content" android:minWidth="48dp" android:text="@string/help"/>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+        <com.arkanoid.copybuffalo.LinkArt android:id="@+id/art" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp" android:importantForAccessibility="no"/>
+        <TextView android:id="@+id/title" style="@style/Title" android:layout_marginTop="24dp" android:textSize="32sp"
+            android:textStyle="bold" android:letterSpacing="-0.045" android:text="@string/headline"/>
+        <TextView android:id="@+id/subtitle" style="@style/Body" android:layout_marginTop="6dp" android:textSize="16sp" android:text="@string/intro"/>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/how_to_use"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?android:attr/textColorSecondary" />
+        <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:orientation="horizontal">
+                <TextView android:layout_width="34dp" android:layout_height="34dp" android:gravity="center" android:background="@drawable/dot" android:textColor="@color/accent" android:textStyle="bold" android:text="1" android:importantForAccessibility="no"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:orientation="vertical">
+                    <TextView style="@style/Title" android:text="@string/step_pc"/>
+                    <TextView style="@style/Body" android:layout_marginTop="3dp" android:text="@string/hint_pc"/>
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:orientation="horizontal">
+                <TextView android:layout_width="34dp" android:layout_height="34dp" android:gravity="center" android:background="@drawable/dot" android:textColor="@color/accent" android:textStyle="bold" android:text="2" android:importantForAccessibility="no"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:orientation="vertical">
+                    <TextView style="@style/Title" android:text="@string/step_switch"/>
+                    <TextView style="@style/Body" android:layout_marginTop="3dp" android:text="@string/hint_switch"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <Space android:layout_width="match_parent" android:layout_height="18dp" android:layout_weight="1"/>
+        <TextView android:id="@+id/status" style="@style/Body" android:accessibilityLiveRegion="polite" android:gravity="center"
+            android:layout_marginBottom="12dp" android:textColor="@color/accent" android:visibility="gone"/>
+        <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent"
+            android:layout_height="6dp" android:layout_marginBottom="12dp" android:indeterminate="true" android:visibility="gone"/>
+        <Button android:id="@+id/scan" style="@style/Primary" app:icon="@drawable/scan" android:text="@string/scan_qr"/>
+        <Button android:id="@+id/manual" style="@style/Action" android:text="@string/manual"/>
+
+        <LinearLayout android:id="@+id/paired" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <Button android:id="@+id/clipboard" style="@style/Primary" app:icon="@drawable/ic_tile" android:text="@string/send_clip"/>
+            <Button android:id="@+id/photo" style="@style/Primary" android:layout_marginTop="10dp" app:icon="@drawable/photo"
+                app:backgroundTint="@color/tint" app:iconTint="@color/accent" android:textColor="@color/accent" android:text="@string/send_photo"/>
+            <Button android:id="@+id/test" style="@style/Action" android:text="@string/send_test"/>
+            <TextView style="@style/Title" android:layout_marginTop="16dp" android:text="@string/share"/>
+            <TextView style="@style/Body" android:layout_marginTop="4dp" android:text="@string/share_hint"/>
+            <Button android:id="@+id/tile" style="@style/Action" android:gravity="start|center_vertical" android:paddingHorizontal="0dp" android:text="@string/shortcut"/>
+        </LinearLayout>
+        <Button android:id="@+id/retry" style="@style/Primary" android:text="@string/retry" android:visibility="gone"/>
+        <Button android:id="@+id/change" style="@style/Action" android:text="@string/switch_pc" android:visibility="gone"/>
+        <TextView android:id="@+id/privacy" style="@style/Body" android:textSize="13sp" android:gravity="center" android:text="@string/connect_prompt"/>
     </LinearLayout>
 </ScrollView>

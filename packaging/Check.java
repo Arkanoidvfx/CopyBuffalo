@@ -12,10 +12,12 @@ class Check {
         int port = pairing.getPort();
         String code = pairing.getToken();
         String host = "127.0.0.1";
+        if (new Pc.Pairing("..", port, code).getComplete() || new Pc.Pairing(host, 65536, code).getComplete())
+            throw new Exception("Bad manual address or port accepted");
         if (client.ping(pairing) != null) throw new Exception("Pairing failed");
         if (client.ping(new Pc.Pairing(host, port, code.substring(0, 32) + "0".repeat(64))) == null)
             throw new Exception("Wrong certificate accepted");
-        if (client.ping(new Pc.Pairing(host, port, "a".repeat(32) + code.substring(32))) == null)
+        if (client.ping(new Pc.Pairing(host, port, "a".repeat(32) + code.substring(32))) != Pc.Error.REJECTED)
             throw new Exception("Wrong bearer accepted");
         if (new Pc.Pairing(host, port, code.substring(0, 32)).getComplete())
             throw new Exception("Legacy code accepted");

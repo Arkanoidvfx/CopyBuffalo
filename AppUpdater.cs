@@ -11,6 +11,7 @@ namespace ArkCopyBuffer;
 internal sealed class AppUpdater : IDisposable
 {
     const string Repository = "https://github.com/Arkanoidvfx/CopyBuffalo";
+    internal static string PhoneDownload => $"{Repository}/releases/download/v{VersionText}/CopyBuffaloPhone.apk";
     const string AssetName = "CopyBuffalo-Setup.exe";
     internal static Version CurrentVersion => typeof(App).Assembly.GetName().Version!;
     internal static string VersionText => CurrentVersion.ToString(3);
