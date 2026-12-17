@@ -45,7 +45,7 @@ $latest = gh api "repos/$slug/releases/latest" --jq .tag_name
 if ($LASTEXITCODE -or $latest -ne $validation.previous) { throw 'Latest release has changed. Review the patch base.' }
 & git -C $repo push --atomic origin "${commit}:refs/heads/main" "${commit}:refs/tags/$tag"
 if ($LASTEXITCODE) { throw 'Atomic push failed.' }
-& git -C $repo fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+& git -C $repo fetch --no-tags origin "refs/tags/${tag}:refs/tags/$tag"
 if ($LASTEXITCODE) { throw 'Could not verify local release tag.' }
 
 function Get-Release([int64]$Id) {
