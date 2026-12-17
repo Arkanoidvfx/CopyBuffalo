@@ -4,9 +4,9 @@ $repo = Split-Path $PSScriptRoot
 $inputs = if ($InputsRepo) { (Resolve-Path -LiteralPath $InputsRepo).Path } else { $repo }
 $version = ([xml](Get-Content "$repo\ArkCopyBuffer.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable, three-part project version.' }
-$root = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { "$repo\.tmp\release-v$version" }
 $commit = git -C $repo rev-parse --verify HEAD
 if ($LASTEXITCODE) { throw 'No release commit.' }
+$root = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { "$repo\.tmp\release-v$version-$($commit.Substring(0,8))" }
 $changes = git -C $repo status --porcelain --untracked-files=normal
 if ($LASTEXITCODE -or $changes) { throw "Commit the intended release files first. Pending changes: $changes" }
 $previous = git -C $repo describe --tags --abbrev=0 --match 'v[0-9]*'
@@ -51,9 +51,10 @@ function Mark([string]$phase) {
     $timings[$phase] = [math]::Round($timer.Elapsed.TotalSeconds,1)
     $timings | ConvertTo-Json | Set-Content "$root\elapsed-seconds.json"
 }
-function Run-Low([string]$Exe,[string[]]$Parameters,[string]$Log,[int]$Timeout=1200000) {
+function Run-Low([string]$Exe,[string[]]$Parameters,[string]$Log,[int]$Timeout=1200000,[switch]$Background) {
     $arguments = foreach ($value in $Parameters) { if ($value -match '\s') { '"'+$value+'"' } else { $value } }
     $process = Start-Process -FilePath $Exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $Log -RedirectStandardError ($Log+'.err')
+    if ($Background) { return $process }
     if (!$process.WaitForExit($Timeout)) { $process.Kill(); throw "Timed out after $Timeout ms. See $Log" }
     if ($process.ExitCode) { throw "Command failed ($($process.ExitCode)). See $Log and $Log.err" }
 }
@@ -91,12 +92,17 @@ try {
     Mark 'windows'
     $assets = "$output\github"
     New-Item -ItemType Directory -Path $assets | Out-Null
+    # Freeze the installer's inputs before the tests write screenshots beside their executable.
+    $package = "$root\installer-input"
+    Copy-Item -LiteralPath $stage -Destination $package -Recurse
+    if (@(Get-ChildItem -LiteralPath $package -File -Recurse -Force).Count -ne $runtime.Count) { throw 'Unexpected installer files.' }
+    foreach ($entry in $runtime) {
+        if ((Get-FileHash -LiteralPath "$package\$($entry.name)").Hash -ne $entry.hash) { throw "Installer input changed: $($entry.name)" }
+    }
+    $installer = Run-Low $compiler @(('/DAppVersion='+$version),('/DStageDir='+$package),('/DOutputDir='+$assets),"$source\packaging\ArkCopyBuffer.iss") "$root\core-setup.log" -Background
+    foreach ($name in 'INSTALL.txt','INSTALL-RU.txt','LICENSE') { Copy-Item -LiteralPath "$package\$name" -Destination $assets }
     & "$source\packaging\Build-Phone.ps1" -WorkRoot $root -Version $version -Sdk $sdk *> "$root\phone.log"
     Mark 'phone'
-    # Package the clean staging directory before any synthetic previews can be written there.
-    Run-Low $compiler @(('/DAppVersion='+$version),('/DStageDir='+$stage),('/DOutputDir='+$assets),"$source\packaging\ArkCopyBuffer.iss") "$root\core-setup.log"
-    foreach ($name in 'INSTALL.txt','INSTALL-RU.txt','LICENSE') { Copy-Item -LiteralPath "$stage\$name" -Destination $assets }
-    Mark 'installer'
 
     & "$source\packaging\Test-Distribution.ps1" -StageRoot $root *> "$root\distribution-check.log"
     $regressions = Assert-Checks "$root\distribution-selftest" 1285 @(
@@ -120,6 +126,12 @@ try {
     & "$source\packaging\Test-Updater.ps1" -Sdk $sdk -App $exe *> "$root\helper-check.log"
     if ($LASTEXITCODE) { throw 'Updater helper verification failed.' }
     Mark 'updater'
+    if (!$installer.WaitForExit(600000) -or $installer.ExitCode -ne 0) { throw "Installer failed. See $root\core-setup.log" }
+    $setup = Get-Item -LiteralPath "$assets\CopyBuffalo-Setup.exe"
+    if ($setup.VersionInfo.ProductVersion.Trim() -ne $version -or $setup.VersionInfo.ProductName.Trim() -ne 'CopyBuffalo') {
+        throw 'Unexpected installer version or product.'
+    }
+    $timings['installerDuration'] = [math]::Round(($installer.ExitTime - $installer.StartTime).TotalSeconds,1)
 
     # Apply the exact exported source patch to the previous tree in a private index.
     $patch = "$assets\CopyBuffalo-$version.patch"
@@ -162,5 +174,6 @@ try {
     "PASS v$version in $($timings.verified)s. $regressions regressions, $history history checks, $($languages.Count) languages, Windows installer, Android pairing and signature, patch verified." | Set-Content "$root\PASS.txt"
 } catch {
     $_ | Out-String | Set-Content "$root\failure.txt"
+    if ($installer -and !$installer.HasExited) { $installer.Kill() }
     exit 1
 }

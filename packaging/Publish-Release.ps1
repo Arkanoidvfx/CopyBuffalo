@@ -9,12 +9,13 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 $version = ([xml](Get-Content "$repo\ArkCopyBuffer.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $tag = "v$version"
-$root = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { "$repo\.tmp\release-$tag" }
+$commit = git -C $repo rev-parse --verify HEAD
+if ($LASTEXITCODE) { throw 'No release commit.' }
+$root = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { "$repo\.tmp\release-$tag-$($commit.Substring(0,8))" }
 $assetsDir = Join-Path $root 'dist\github'
 $notes = Join-Path $root 'release-notes.md'
 $validation = Get-Content "$root\validation.json" -Raw | ConvertFrom-Json
 $records = $validation.assets
-$commit = git -C $repo rev-parse HEAD
 if ($LASTEXITCODE -or $commit -ne $validation.sourceCommit -or $validation.version -ne $version -or
     $validation.productVersion -ne "$version+$commit" -or !(Test-Path -LiteralPath "$root\PASS.txt") -or
     (Get-FileHash $notes).Hash -ne $validation.notesHash) { throw 'Release commit, notes or version failed validation.' }
