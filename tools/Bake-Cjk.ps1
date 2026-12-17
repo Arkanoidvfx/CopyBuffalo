@@ -4,14 +4,14 @@
     Assets\Cjk\kanji.tsv     Japanese readings, meanings and frequency, from KANJIDIC2 (CC BY-SA 4.0)
     Assets\Cjk\hanzi.tsv     Mandarin and Korean readings, meanings and frequency, from the Unicode Han Database
     Assets\Cjk\frequent.txt  the 100 most frequent hanzi, simplified and traditional: the static "Chinese" group
-  Rerun for a newer KANJIDIC2 or Unicode version, then copy the printed hashes into Assets\Cjk\README.md.
+  Verify new upstream digests independently before updating these pins and Assets\Cjk\README.md.
 .DESCRIPTION
   Row order is the search order (most frequent first), so the app never sorts. A traditional form follows its
   simplified form. The script stops when a source field comes out empty: a renamed Unihan property must not
   silently bake a table without readings.
 #>
 param(
-    [string]$UnicodeVersion = '18.0.0',
+    [ValidateSet('18.0.0')][string]$UnicodeVersion = '18.0.0',
     # Reuse the files already in .cache\cjk instead of downloading them again.
     [switch]$Offline
 )
@@ -28,9 +28,22 @@ $unicodeLicence = Join-Path $cache 'licence-unicode\license.txt'
 $ccLicence = Join-Path $cache 'licence-cc\legalcode.txt'
 New-Item -ItemType Directory -Force (Split-Path $unihanZip), (Split-Path $kanjidicGz), (Split-Path $unicodeLicence), (Split-Path $ccLicence), $assets | Out-Null
 
+function Get-VerifiedArchive($Name, $Url, $Path, $Hash) {
+    if ((Test-Path -LiteralPath $Path) -and (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Hash) { return }
+    if ($Offline) { throw "$Name checksum mismatch" }
+
+    # KANJIDIC2 rotates daily. Keep the cached input until a replacement matches its pin.
+    $part = "$Path.$([guid]::NewGuid().ToString('N')).partial"
+    try {
+        Invoke-WebRequest $Url -OutFile $part -UserAgent 'cjk-bake'
+        if ((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -ne $Hash) { throw "$Name checksum mismatch" }
+        [IO.File]::Move($part, $Path, $true)
+    } finally { [IO.File]::Delete($part) }
+}
+
+Get-VerifiedArchive Unihan "https://www.unicode.org/Public/$UnicodeVersion/ucd/Unihan.zip" $unihanZip '4C93EA9C1F636451729A840978F1667A53886AF37BA854FDCCE109721C63D43E'
+Get-VerifiedArchive KANJIDIC2 'https://www.edrdg.org/kanjidic/kanjidic2.xml.gz' $kanjidicGz '7EF5AC1F5705728AE94641C742FED2211514E54A2C6920D76F62F4DDE3045190'
 if (-not $Offline) {
-    Invoke-WebRequest "https://www.unicode.org/Public/$UnicodeVersion/ucd/Unihan.zip" -OutFile $unihanZip -UserAgent 'cjk-bake'
-    Invoke-WebRequest 'http://www.edrdg.org/kanjidic/kanjidic2.xml.gz' -OutFile $kanjidicGz -UserAgent 'cjk-bake'
     Invoke-WebRequest 'https://www.unicode.org/license.txt' -OutFile $unicodeLicence -UserAgent 'cjk-bake'
     Invoke-WebRequest 'https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt' -OutFile $ccLicence -UserAgent 'cjk-bake'
 }

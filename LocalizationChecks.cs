@@ -329,6 +329,10 @@ partial class PanelWindow
             panel.ShowReplacementSettings_Click(panel.ReplacementSettingsTab, new RoutedEventArgs());
             LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "replacement.png"));
             LocalizationChecks.Save(panel.Root, 792, 1000, Path.Combine(directory, "replacement-full.png"));
+            using var phone = new PhoneListener(store, 0, "0123456789abcdef0123456789abcdef");
+            panel.Phone = phone;
+            panel.ShowPhoneSettings_Click(panel.PhoneSettingsTab, new RoutedEventArgs());
+            LocalizationChecks.Save(panel.Root, 792, 700, Path.Combine(directory, "phone.png"));
         }
         finally { panel.Close(); }
     }

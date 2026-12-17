@@ -60,7 +60,7 @@ public partial class App
         _ = _updater.CheckAsync();
     }
 
-    bool UpdateOperationActive => _watcher.Capturing || _panel.UpdateBlocked || _archiveCancel != null || _ocrCancel != null ||
+    bool UpdateOperationActive => _watcher.Capturing || _phone.Receiving || _panel.UpdateBlocked || _archiveCancel != null || _ocrCancel != null ||
         _store.Items.Any(item => item.Compressing || item.ExtractingAudio || item.Recognizing);
 
     internal static bool CanApplyUpdate(bool automatic, bool enabled, bool visible, bool operationActive) =>

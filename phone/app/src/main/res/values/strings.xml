@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CopyBuffalo Phone</string>
+    <string name="send_to_pc">Send to PC</string>
+    <string name="tile_label">Send clipboard to PC</string>
+    <string name="intro">Pair with CopyBuffalo on your PC: open ⋯ → Settings → Phone there and scan its QR code, or type the address, port and code below. Both devices must be on the same Wi-Fi.</string>
+    <string name="scan_qr">Scan QR code from PC</string>
+    <string name="scan_prompt">Point at the QR code in CopyBuffalo settings</string>
+    <string name="host">PC address</string>
+    <string name="port">Port</string>
+    <string name="code">Pairing code</string>
+    <string name="test">Test</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="testing">Testing…</string>
+    <string name="pc_ok">Connected to CopyBuffalo at %1$s</string>
+    <string name="incomplete">Enter the address, the port and the 96-character code</string>
+    <string name="qr_not_ours">That is not a CopyBuffalo pairing code</string>
+    <string name="sent_to_pc">Sent to PC</string>
+    <string name="nothing_to_send">Nothing to send: the clipboard has no text</string>
+    <string name="image_unreadable">Could not read that image</string>
+    <string name="image_too_large">Image is over 32 MB</string>
+    <string name="how_to_use">Share any text or a single image to CopyBuffalo Phone, or add the “Send clipboard to PC” tile to Quick Settings and tap it after copying. Text appears in CopyBuffalo on the PC as source “phone”.</string>
+</resources>

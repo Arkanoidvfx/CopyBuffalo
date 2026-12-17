@@ -23,6 +23,7 @@ public sealed class ClipItem : INotifyPropertyChanged, IJsonOnDeserializing
     public string Text { get => _text; init => _text = value; }
     public string? Rtf { get; set; }
     public string? Html { get; set; }
+    public int OriginZone { get; init; } = -1;
     bool _isSensitive;
     public bool IsSensitive
     {
@@ -518,38 +519,36 @@ public sealed class HistoryStore
         return trimmed;
     }
 
+    internal bool KnownSecret(string text) => Items.Any(i => i.IsSensitive && i.Text == text);
+
     public void Add(string text, string? rtf, string? html, DateTime nowUtc, string? sourceApp = null, bool sensitive = false)
     {
         var key = TextKey(text);
-        sensitive |= Items.Any(i => !i.IsImage && !i.IsMedia && i.IsSensitive && i.Text == text);
-        sensitive = sensitive && !ClipItem.IsPlainLink(text);
+        sensitive |= KnownSecret(text);
         var matches = Items.Where(i => !i.IsImage && !i.IsMedia
-            && (sensitive ? i.Text == text : !i.IsSensitive && TextKey(i.Text).Span.SequenceEqual(key.Span))).ToArray();
+            && (sensitive ? i.Text == text : !i.IsSensitive && i.Rtf == rtf && i.Html == html && TextKey(i.Text).Span.SequenceEqual(key.Span))).ToArray();
         if (sensitive)
             foreach (var match in matches) { match.IsSensitive = true; match.Rtf = match.Html = null; }
         var existing = matches
             .OrderByDescending(i => i.Pinned).ThenByDescending(i => i.LastUsedAt).FirstOrDefault();
         if (existing != null)
         {
-            existing.IsSensitive |= sensitive;
-            // Повтор (в т.ч. наша же вставка) — поднимаем. Форматы не затираем null'ом:
-            // после «вставить как текст» в буфере только текст, а форматирование записи терять нельзя.
-            existing.Rtf = existing.IsSensitive ? null : rtf ?? existing.Rtf;
-            existing.Html = existing.IsSensitive ? null : html ?? existing.Html;
-            existing.SourceApp = sourceApp;
+            if (!existing.Pinned) existing.SourceApp = sourceApp;
             Bump(existing, nowUtc);
         }
         else Insert(new ClipItem { Text = text, Rtf = sensitive ? null : rtf, Html = sensitive ? null : html, IsSensitive = sensitive, SourceApp = sourceApp, CreatedAt = nowUtc, LastUsedAt = nowUtc }, nowUtc);
     }
 
     /// <summary>Перезаписать текст на месте: Id, время, группа и порядок остаются прежними.</summary>
-    public void UpdateText(ClipItem item, string text)
+    public void UpdateText(ClipItem item, string text, bool sensitive = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!Items.Contains(item)) throw new InvalidOperationException(UiText.T("Запись уже удалена из истории. Скопируйте текст перед закрытием окна."));
         if (item.IsImage || item.IsMedia) throw new InvalidOperationException(UiText.T("Редактировать можно только текстовые записи."));
-        if (item.Text == text) return;
+        sensitive |= KnownSecret(text);
+        if (item.Text == text && (!sensitive || item.IsSensitive)) return;
         if (text.Length > Storage.MaxChars) throw new InvalidOperationException(UiText.F($"Лимит текста в настройках: {Storage.MaxChars:N0} символов. Сократите текст или увеличьте лимит."));
+        item.IsSensitive |= sensitive;
         item.ReplaceText(text);
         Changed?.Invoke();
     }
@@ -566,18 +565,18 @@ public sealed class HistoryStore
     }
 
     /// <summary>Картинка, файлы которой уже записаны ImageFiles.Write.</summary>
-    public void AddImage(string hash, int width, int height, DateTime nowUtc, bool gif = false, string? sourceApp = null) =>
-        AddBlob(new ClipItem { ImageHash = hash, ImageWidth = width, ImageHeight = height, IsGif = gif, SourceApp = sourceApp, CreatedAt = nowUtc, LastUsedAt = nowUtc }, nowUtc);
+    public void AddImage(string hash, int width, int height, DateTime nowUtc, bool gif = false, string? sourceApp = null, int originZone = -1) =>
+        AddBlob(new ClipItem { ImageHash = hash, ImageWidth = width, ImageHeight = height, IsGif = gif, OriginZone = originZone, SourceApp = sourceApp, CreatedAt = nowUtc, LastUsedAt = nowUtc }, nowUtc);
 
     /// <summary>Видео, аудио или текстовый файл, уже записанный ImageFiles.WriteMedia.</summary>
-    public void AddMedia(string hash, string kind, string fileName, long size, bool hasThumb, DateTime nowUtc, string? sourceApp = null, int fileCount = 0) =>
-        AddBlob(new ClipItem { ImageHash = hash, MediaKind = kind, FileName = fileName, FileSize = size, FileCount = fileCount, HasThumb = hasThumb, SourceApp = sourceApp, CreatedAt = nowUtc, LastUsedAt = nowUtc }, nowUtc);
+    public void AddMedia(string hash, string kind, string fileName, long size, bool hasThumb, DateTime nowUtc, string? sourceApp = null, int fileCount = 0, int originZone = -1) =>
+        AddBlob(new ClipItem { ImageHash = hash, MediaKind = kind, FileName = fileName, FileSize = size, FileCount = fileCount, HasThumb = hasThumb, OriginZone = originZone, SourceApp = sourceApp, CreatedAt = nowUtc, LastUsedAt = nowUtc }, nowUtc);
 
     void AddBlob(ClipItem fresh, DateTime nowUtc)
     {
         // Paste reproduces the original filename and format. Equal bytes can belong to different entries.
         var existing = Items.FirstOrDefault(i => i.ImageHash == fresh.ImageHash && i.MediaKind == fresh.MediaKind
-            && i.IsGif == fresh.IsGif && i.FileName == fresh.FileName);
+            && i.IsGif == fresh.IsGif && i.FileName == fresh.FileName && i.OriginZone == fresh.OriginZone);
         if (existing != null) { existing.SourceApp = fresh.SourceApp; Bump(existing, nowUtc); return; }
         fresh.ImageDir = ImagesDir;
         Insert(fresh, nowUtc);
@@ -872,9 +871,6 @@ public sealed class HistoryStore
                 Groups.Clear();
             }
         }
-        // Ссылки, которые прежние версии сочли паролем: снимаем звёздочки до объединения дублей.
-        bool unmasked = false;
-        foreach (var i in Items.Where(i => i.IsSensitive && ClipItem.IsPlainLink(i.Text))) { i.IsSensitive = false; unmasked = true; }
         bool deduplicated = false;
         try { deduplicated = ConsolidateTextDuplicates(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -883,13 +879,13 @@ public sealed class HistoryStore
             App.Log(ex);
         }
         bool recovered = RecoverOrphanFiles();
-        if (Prune(nowUtc) | recovered | deduplicated | unmasked | repairedIds) Save();
+        if (Prune(nowUtc) | recovered | deduplicated | repairedIds) Save();
     }
 
     bool ConsolidateTextDuplicates()
     {
         var duplicates = Items.Where(i => !i.IsImage && !i.IsMedia)
-            .GroupBy(i => (i.IsSensitive, Key: i.IsSensitive ? i.Text : TextKey(i.Text).ToString()))
+            .GroupBy(i => (i.IsSensitive, i.Rtf, i.Html, Key: i.IsSensitive ? i.Text : TextKey(i.Text).ToString()))
             .SelectMany(group =>
             {
                 var keep = group.OrderByDescending(i => i.Pinned).ThenByDescending(i => i.LastUsedAt).First();
@@ -900,10 +896,6 @@ public sealed class HistoryStore
         File.Copy(_path, Path.Combine(Path.GetDirectoryName(_path)!, $"history.before-dedup-{DateTime.UtcNow:yyyyMMdd-HHmmssfff}.dat"));
         foreach (var (keep, drop) in duplicates)
         {
-            keep.IsSensitive |= drop.IsSensitive;
-            keep.Rtf = keep.IsSensitive ? null : keep.Rtf ?? drop.Rtf;
-            keep.Html = keep.IsSensitive ? null : keep.Html ?? drop.Html;
-            keep.SourceApp ??= drop.SourceApp;
             var order = keep.OrderAt > drop.OrderAt ? keep.OrderAt : drop.OrderAt;
             bool moved = order != keep.OrderAt;
             if (keep.LastUsedAt < drop.LastUsedAt) keep.LastUsedAt = drop.LastUsedAt;
@@ -981,6 +973,7 @@ public sealed class HistoryStore
             PasteReplacement.SelfTest(Check);
             OcrChecks.SelfTest(dir, Check);
             ClipboardWatcher.SelfTest(dir, Check);
+            PhoneListener.SelfTest(dir, Check);
             MomentAccount.SelfTest(dir, Check);
             DiscordAccount.SelfTest(dir, Check);
             StabilityChecks.Run(dir, Check);
@@ -1026,8 +1019,8 @@ public sealed class HistoryStore
             s.Add("a", "{\\rtf a}", null, t0);
             s.Add("b", null, null, t0.AddMinutes(1));
             s.Add("a", null, null, t0.AddMinutes(2));
-            Check(s.Items.Count == 2 && s.Items[0].Text == "a", "дубль поднимается наверх, не дублируется");
-            Check(s.Items[0].Rtf == "{\\rtf a}", "повтор без форматов не затирает RTF");
+            Check(s.Items.Count == 3 && s.Items[0].Text == "a" && s.Items[0].Rtf == null, "plain recopy cannot inherit stale formatting");
+            Check(s.Items[2].Rtf == "{\\rtf a}", "original rich copy remains separate");
 
             var textDedupe = new HistoryStore(Path.Combine(dir, "text-dedupe", "history.dat"));
             const string slackText = "i'll tweak it";
@@ -1038,15 +1031,18 @@ public sealed class HistoryStore
             textDedupe.MovePinned(slackItem, slackGroup.Id);
             textDedupe.SetTileColor(slackItem, 3);
             textDedupe.Add(slackText + "\u00a0", null, "html", t0.AddSeconds(1), "ChatGPT");
-            Check(textDedupe.Items.Count == 1 && slackItem.Text == " " + slackText && slackItem.Id == textDedupe.Items[0].Id
+            Check(textDedupe.Items.Count == 2 && slackItem.Html == null && slackItem.Rtf == "rtf" && slackItem.SourceApp == "slack"
+                && textDedupe.Items[0] is { Html: "html", Rtf: null }, "different rich payloads cannot change pinned data");
+            textDedupe.Add(slackText + "\u00a0", "rtf", null, t0.AddSeconds(1), "ChatGPT");
+            Check(textDedupe.Items.Count == 2 && slackItem.Text == " " + slackText && slackItem.Id == textDedupe.Items[0].Id
                 && slackItem.CreatedAt == t0 && slackItem.LastUsedAt == t0.AddSeconds(1) && slackItem.Pinned
-                && slackItem.PinnedGroupId == slackGroup.Id && slackItem.TileColor == 3 && slackItem.Rtf == "rtf" && slackItem.Html == "html",
+                && slackItem.PinnedGroupId == slackGroup.Id && slackItem.TileColor == 3 && slackItem.Rtf == "rtf" && slackItem.Html == null,
                 "дубли текста: крайние пробелы/NBSP не создают новую запись, исходный текст и закрепление сохраняются");
             foreach (string distinct in new[] { "i'll  tweak it", "I'll tweak it", "\t" + slackText,
                 "print('a')\nprint('b')", " print('a')\nprint('b')", "print('a')\r\nprint('b')" })
                 textDedupe.Add(distinct, null, null, t0.AddSeconds(2));
-            Check(textDedupe.Items.Count == 7, "дубли текста: внутренние пробелы, регистр, табуляции и многострочные отступы различаются");
-            var oldText = new ClipItem { Text = slackText, CreatedAt = t0.AddSeconds(3), LastUsedAt = t0.AddSeconds(3), Html = "latest-html", SourceApp = "slack" };
+            Check(textDedupe.Items.Count == 8, "дубли текста: внутренние пробелы, регистр, табуляции и многострочные отступы различаются");
+            var oldText = new ClipItem { Text = slackText, CreatedAt = t0.AddSeconds(3), LastUsedAt = t0.AddSeconds(3), Rtf = "rtf", SourceApp = "slack" };
             textDedupe.Items.Insert(0, oldText); // Legacy copies had exact-only matching.
             var secondPin = new ClipItem { Text = slackText, Pinned = true, PinnedGroupId = slackGroup.Id, PinnedOrder = 99, TileColor = 4,
                 CreatedAt = t0, LastUsedAt = t0 };
@@ -1057,8 +1053,8 @@ public sealed class HistoryStore
             var restoredText = new HistoryStore(Path.Combine(dir, "text-dedupe", "history.dat"));
             restoredText.Load(t0.AddSeconds(4));
             var retainedPin = restoredText.Items.Single(i => i.Id == slackItem.Id);
-            Check(restoredText.Items.Count == 9 && restoredText.Items.All(i => i.Id != oldText.Id) && retainedPin.LastUsedAt == oldText.LastUsedAt
-                && retainedPin.Pinned && retainedPin.PinnedGroupId == slackGroup.Id && retainedPin.TileColor == 3
+            Check(restoredText.Items.Count == 10 && restoredText.Items.All(i => i.Id != oldText.Id) && retainedPin.LastUsedAt == oldText.LastUsedAt
+                && retainedPin.Html == null && retainedPin.Rtf == "rtf" && retainedPin.Pinned && retainedPin.PinnedGroupId == slackGroup.Id && retainedPin.TileColor == 3
                 && restoredText.Items.Any(i => i.Id == secondPin.Id && i.PinnedOrder == 99 && i.TileColor == 4)
                 && restoredText.Items.Any(i => i.IsMedia && i.FileName == "message.txt") && restoredText.Items[0].Id == retainedPin.Id,
                 "дубли при загрузке: лишняя обычная копия объединяется, обе закреплённые позиции и файлы остаются");
@@ -1066,7 +1062,7 @@ public sealed class HistoryStore
             Check(dedupeBackups.Length == 1 && File.ReadAllBytes(dedupeBackups[0]).SequenceEqual(beforeDedupe),
                 "дубли при загрузке: резервная копия сохраняет исходный зашифрованный файл байт-в-байт");
             restoredText.Load(t0.AddSeconds(5));
-            Check(restoredText.Items.Count == 9 && Directory.GetFiles(Path.Combine(dir, "text-dedupe"), "history.before-dedup-*.dat").Length == 1,
+            Check(restoredText.Items.Count == 10 && Directory.GetFiles(Path.Combine(dir, "text-dedupe"), "history.before-dedup-*.dat").Length == 1,
                 "дубли при загрузке: очистка сохранена и повторная загрузка не создаёт новые резервные копии");
 
             s.TogglePin(s.Items.Single(i => i.Text == "b"));

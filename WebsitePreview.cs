@@ -43,7 +43,7 @@ internal static class WebsitePreview
         return IsOneTimePath(uri.GetComponents(UriComponents.Path, UriFormat.SafeUnescaped)) ? null : uri;
     }
 
-    static bool IsOneTimePath(string path) => OneTimeWord.IsMatch(path) || OneTimeToken.IsMatch(path);
+    internal static bool IsOneTimePath(string path) => OneTimeWord.IsMatch(path) || OneTimeToken.IsMatch(path);
 
     static bool TryWebAddress(string text, out Uri uri)
     {

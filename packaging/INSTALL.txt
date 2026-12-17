@@ -1,4 +1,4 @@
-CopyBuffalo 0.2.18
+CopyBuffalo
 Windows 10 (1809+) / Windows 11, Intel/AMD x64
 
 DOWNLOAD
@@ -19,6 +19,11 @@ beside the installer. App updates reuse the installed AI pack.
 
 Versions 0.2.3 and older need one manual upgrade to 0.2.4 because the
 installer filename has changed. Later updates use CopyBuffalo-Setup.exe.
+
+ANDROID (OPTIONAL)
+Install CopyBuffaloPhone.apk from the same release. Remove the old debug
+build first. Enable Settings > Phone on the PC, allow private networks
+if prompted, then scan the new QR code. Keep the pairing code private.
 
 USE
 Copy normally, then press Win+V to find and paste a saved entry.

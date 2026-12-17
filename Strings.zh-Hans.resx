@@ -2366,6 +2366,19 @@
 <data name="SC37EFE9530BDDE6E" xml:space="preserve"><value>返回概览</value></data>
 <data name="S81DA2D58E42F3647" xml:space="preserve"><value>选择分组以查看条目</value></data>
 <data name="SCD45EC7836B5CB5E" xml:space="preserve"><value>清除筛选</value></data>
+<data name="S822F9FD9BA2D117E" xml:space="preserve"><value>手机</value></data>
+<data name="S53B97805C229AC7F" xml:space="preserve"><value>手机设置</value></data>
+<data name="S30145146CB667514" xml:space="preserve"><value>接收来自手机的文本</value></data>
+<data name="S17424EB150B417D3" xml:space="preserve"><value>立即将收到的文本放入剪贴板</value></data>
+<data name="S6DD75BD110D44A90" xml:space="preserve"><value>用 CopyBuffalo Phone 应用扫描二维码，或手动输入地址、端口和代码。手机和电脑必须在同一网络。</value></data>
+<data name="SDA82E80563D75A61" xml:space="preserve"><value>地址</value></data>
+<data name="S90947197F86BFDEA" xml:space="preserve"><value>端口</value></data>
+<data name="S1A0517BFD5DCF6AA" xml:space="preserve"><value>新代码</value></data>
+<data name="SAACC3EFA772B86E4" xml:space="preserve"><value>正在接收 · 端口 {0}</value></data>
+<data name="S60420FE4F5B6189C" xml:space="preserve"><value>接收已关闭</value></data>
+<data name="SED0DB441ADE2DEC4" xml:space="preserve"><value>端口 {0} 被占用：{1}</value></data>
+<data name="SABB504E01C9949B0" xml:space="preserve"><value>未找到网络：请将电脑连接到局域网。</value></data>
+<data name="SB489324C4EC60F8F" xml:space="preserve"><value>首次开启时，Windows 会请求防火墙权限，请为专用网络允许。</value></data>
 <data name="S775FA80A5F1D8D8D" xml:space="preserve"><value>长按条目以编辑</value></data>
 <data name="S9F8AA1C788B92C6C" xml:space="preserve"><value>面板透明度</value></data>
 <data name="S7F0D916BD1254F85" xml:space="preserve"><value>面板背景</value></data>
@@ -2432,6 +2445,7 @@
   <data name="SF4E985D39510C047" xml:space="preserve"><value>面板底部的快捷键提示。</value><comment>Строка с сочетаниями клавиш внизу панели.</comment></data>
   <data name="SDC13524FAC38464E" xml:space="preserve"><value>面板打开和关闭时平滑过渡。</value><comment>Плавное появление и исчезновение панели.</comment></data>
   <data name="S98A59F474450F99C" xml:space="preserve"><value>粘贴和复制时替换文字，已保存的条目不变。</value><comment>Меняет текст при вставке и копировании. Сама запись остаётся прежней.</comment></data>
+  <data name="SAB71AFB97F2E9EA6" xml:space="preserve"><value>连接</value><comment>Подключение</comment></data>
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>移动</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>清除历史记录</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>以列表显示固定项目</value><comment>Закреплённые списком</comment></data>

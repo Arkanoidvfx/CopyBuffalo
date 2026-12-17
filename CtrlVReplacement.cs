@@ -16,8 +16,8 @@ static class CtrlVReplacement
     static volatile uint _untouched; // номер буфера, где заменять нечего: такой Ctrl+V хук не трогает
 
     /// <summary>В буфер положили замену: следующий Ctrl+V считает от оригинала.</summary>
-    internal static void Remember(string original, string written) =>
-        _last = new(Native.GetClipboardSequenceNumber(), original, written);
+    internal static void Remember(string original, string written, uint sequence) =>
+        _last = sequence == 0 ? null : new(sequence, original, written);
 
     internal static void Forget() => _last = null;
 
@@ -37,9 +37,9 @@ static class CtrlVReplacement
     }
 
     /// <summary>UI-поток, до того как V дойдёт до окна.</summary>
-    internal static void Prepare(PasteReplacement rules, IntPtr foreground)
+    internal static uint Prepare(PasteReplacement rules, IntPtr foreground, uint? expected = null)
     {
-        uint sequence = Native.GetClipboardSequenceNumber();
+        uint sequence = expected ?? Native.GetClipboardSequenceNumber();
         string original, current;
         var last = _last;
         if (last != null && last.Sequence == sequence) (original, current) = (last.Original, last.Text);
@@ -50,14 +50,14 @@ static class CtrlVReplacement
             // копирования; буфер занят дольше — вставляем как есть, следующий Ctrl+V попробует снова.
             IDataObject? data = null;
             for (int attempt = 0; attempt < 6 && (data = ClipboardSnapshot.TryOpen()) == null; attempt++) Thread.Sleep(10);
-            if (data == null) return;
+            if (data == null) return sequence;
             // Our replacement also carries Viewer Ignore. Every other sensitive marker takes precedence over the cache.
             if (ClipboardWatcher.Sensitive(data, includeViewerIgnore: false) || data.GetDataPresent(DataFormats.FileDrop)
                 || data.GetDataPresent(DataFormats.Bitmap))
             {
                 Forget();
                 _untouched = sequence;
-                return;
+                return sequence;
             }
             var text = data.GetData(DataFormats.UnicodeText) as string;
             // Номер буфера растёт и без нового копирования: служба истории Windows дорисовывает форматы. Свою запись узнаём
@@ -73,7 +73,7 @@ static class CtrlVReplacement
             {
                 Forget();
                 _untouched = sequence;
-                return;
+                return sequence;
             }
             else
             {
@@ -82,8 +82,10 @@ static class CtrlVReplacement
             }
         }
         string wanted = rules.Into(foreground).For(new ClipItem { Text = original }) ?? original;
-        if (wanted == current) return;
-        Paster.CopyText(wanted, excludeFromHistory: true);
-        Remember(original, wanted);
+        if (wanted == current) return sequence;
+        if (Native.GetClipboardSequenceNumber() != sequence || expected.HasValue && Native.GetForegroundWindow() != foreground) return 0;
+        var written = Paster.CopyText(wanted, excludeFromHistory: true, expected: sequence);
+        Remember(original, wanted, written);
+        return written;
     }
 }

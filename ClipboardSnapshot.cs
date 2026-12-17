@@ -37,6 +37,7 @@ static class ClipboardSnapshot
         foreach (var format in new[] { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore", "org.nspasteboard.ConcealedType", "application/x-nspasteboard-concealed-type" })
             if (formats.Contains(format)) data.SetData(format, true);
         CopyStream("CanIncludeInClipboardHistory", 4, prefix: true);
+        CopyStream("CanUploadToCloudClipboard", 4, prefix: true);
         CopyStream(Paster.OwnFormat, 16, prefix: true);
         if (data.GetData(Paster.OwnFormat) is MemoryStream { Length: >= 16 }) return data;
         foreach (var format in new[] { "x-kde-passwordManagerHint", "application/x-kde-passwordManagerHint" }) CopyStream(format, 32);

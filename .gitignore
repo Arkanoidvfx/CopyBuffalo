@@ -5,6 +5,8 @@ obj/
 *_wpftmp.csproj
 publish/
 .tmp/
+/.codex/
+/.mcp.json
 .codex-delegate/
 .codex-delegate-enabled
 .cache/

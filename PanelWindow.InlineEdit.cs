@@ -16,10 +16,10 @@ partial class PanelWindow
 {
     ClipItem? _inlineItem;
     ListBox? _inlineList;
-    bool _committingInlineEdit;
+    bool _committingInlineEdit, _inlineSensitive;
     readonly DispatcherTimer _inlineHoldTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(500) };
     bool _inlineHoldOpened;
-    Action<string, bool> _copyInlineText = (text, sensitive) => Paster.CopyText(text, excludeFromHistory: true, sensitive: sensitive);
+    Func<string, bool, uint> _copyInlineText = (text, sensitive) => Paster.CopyText(text, excludeFromHistory: true, sensitive: sensitive);
 
     public static readonly DependencyProperty InlineEditOnHoldProperty = DependencyProperty.Register(
         nameof(InlineEditOnHold), typeof(bool), typeof(PanelWindow), new PropertyMetadata(false,
@@ -39,6 +39,8 @@ partial class PanelWindow
 
     void InitializeInlineEdit()
     {
+        TextEditorWindow.ProtectEditor(InlineEditor, () => _inlineSensitive = true,
+            () => _inlineSensitive || _inlineItem?.IsSensitive == true);
         _inlineHoldTimer.Tick += (_, _) => OpenInlineEditOnHold();
         PreviewMouseLeftButtonDown += (_, _) =>
         {
@@ -159,9 +161,10 @@ partial class PanelWindow
         if (_inlineItem is not { } item || InlineEditor.Text is not { Length: > 0 } draft) return;
         try
         {
-            var replaced = PasteReplacementRule.For(item, textOverride: draft);
-            _copyInlineText(replaced ?? draft, item.IsSensitive);
-            if (replaced != null) CtrlVReplacement.Remember(draft, replaced); // Ctrl+V в другом приложении возьмёт свой вариант
+            bool sensitive = _inlineSensitive || item.IsSensitive || _store.KnownSecret(draft);
+            var replaced = sensitive ? null : PasteReplacementRule.For(item, textOverride: draft);
+            uint sequence = _copyInlineText(replaced ?? draft, sensitive);
+            if (replaced != null) CtrlVReplacement.Remember(draft, replaced, sequence); // Ctrl+V в другом приложении возьмёт свой вариант
         }
         catch (PasteReplacement.LimitExceededException)
         {
@@ -182,11 +185,11 @@ partial class PanelWindow
         if (_inlineItem is not { } item || _committingInlineEdit) return;
         string text = InlineEditor.Text;
         // Пустое поле — не правка: удаление записи остаётся явным действием (Del).
-        bool changed = save && text.Length > 0 && text != item.Text;
+        bool changed = save && text.Length > 0 && (text != item.Text || _inlineSensitive);
         if (changed)
         {
             _committingInlineEdit = true; // Changed может пересобрать список и вызвать ScrollChanged
-            try { _store.UpdateText(item, text); }
+            try { _store.UpdateText(item, text, _inlineSensitive); }
             catch (Exception ex)
             {
                 App.Log(ex);
@@ -195,6 +198,7 @@ partial class PanelWindow
             }
             finally { _committingInlineEdit = false; }
         }
+        _inlineSensitive = false;
         _inlineItem = null;
         _inlineList?.RemoveHandler(ScrollViewer.ScrollChangedEvent, (ScrollChangedEventHandler)InlineEdit_Scrolled);
         _inlineList = null;
@@ -246,9 +250,15 @@ partial class PanelWindow
             panel.BeginInlineEdit(image);
             check(panel._inlineItem == null && InlineEditable(item) && !InlineEditable(image), "быстрая правка: только текстовые записи");
 
-            item.IsSensitive = true;
+            void PastePrivate() => panel.InlineEditor.RaiseEvent(
+                new DataObjectPastingEventArgs(Paster.TextClipboard("marked", sensitive: true), false, DataFormats.UnicodeText));
+            EnterDraft("discarded secret");
+            PastePrivate();
+            panel.EndInlineEdit(save: false);
+            check(!item.IsSensitive && !panel._inlineSensitive, "cancel clears inline draft privacy without changing original");
             panel.PasteReplacementRule = new(true, "arcade", "buffalo");
             EnterDraft("arcade\nedited");
+            PastePrivate();
             panel.InlineEditor.Select(0, 3);
             panel._copyInlineText = (_, _) => throw new System.Runtime.InteropServices.ExternalException("synthetic clipboard busy");
             panel.InlineCopy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -258,9 +268,9 @@ partial class PanelWindow
 
             string? copied = null;
             bool sensitive = false;
-            panel._copyInlineText = (text, marked) => { copied = text; sensitive = marked; };
+            panel._copyInlineText = (text, marked) => { copied = text; sensitive = marked; return 0; };
             panel.InlineCopy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(copied == "arcade\nedited" && sensitive && store.Items.Count == 2 && item.Text == copied && panel._inlineItem == null
+            check(copied == "arcade\nedited" && sensitive && item.IsSensitive && store.Items.Count == 2 && item.Text == copied && panel._inlineItem == null
                 && panel.InlineError.Visibility == Visibility.Collapsed,
                 "быстрая правка: копирование берёт весь текст, сохраняет его в той же записи и передаёт отметку конфиденциальности");
 

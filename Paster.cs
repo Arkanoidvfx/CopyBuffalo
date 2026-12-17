@@ -24,7 +24,7 @@ static class Paster
     }
 
     /// <summary>Кладёт запись в буфер. Расшифровка и подготовка файлов — вне UI-потока.</summary>
-    public static async Task SetClipboardAsync(ClipItem item, bool plainText, string imagesDir, Func<bool>? isCurrent = null, string? textOverride = null)
+    public static async Task<uint> SetClipboardAsync(ClipItem item, bool plainText, string imagesDir, Func<bool>? isCurrent = null, string? textOverride = null)
     {
         if (isCurrent != null && !isCurrent()) throw new OperationCanceledException();
         (string[] paths, byte[]? gif, string? tempDirectory)? files = null;
@@ -64,7 +64,7 @@ static class Paster
             }
         }
         if (item.IsSensitive) MarkSensitive(data);
-        try { WriteItemClipboard(data, item.Id, isCurrent); }
+        try { return WriteItemClipboard(data, item.Id, isCurrent); }
         catch (Exception ex) when (ex is OperationCanceledException or System.Runtime.InteropServices.ExternalException && files?.tempDirectory is { } staged) // расшифрованная копия не остаётся в %TEMP%
         {
             try { Directory.Delete(staged, recursive: true); } catch { }
@@ -80,11 +80,11 @@ static class Paster
         return data;
     }
 
-    public static async Task SetImageSeriesClipboardAsync(IReadOnlyList<ClipItem> items, string imagesDir, Func<bool> isCurrent)
+    public static async Task<uint> SetImageSeriesClipboardAsync(IReadOnlyList<ClipItem> items, string imagesDir, Func<bool> isCurrent)
     {
         if (!isCurrent()) throw new OperationCanceledException();
         var paths = await Task.Run(() => PrepareImageSeries(items, imagesDir));
-        try { WriteItemClipboard(FileData(paths), items[0].Id, isCurrent); }
+        try { return WriteItemClipboard(FileData(paths), items[0].Id, isCurrent); }
         catch { try { Directory.Delete(Path.GetDirectoryName(paths[0])!, recursive: true); } catch { } throw; }
     }
 
@@ -110,6 +110,7 @@ static class Paster
                         throw new IOException(UiText.T("На диске временных файлов недостаточно места для картинок и видео."));
                     paths[i] = Path.Combine(dir, $"{i + 1:D4}{extension}");
                     File.WriteAllBytes(paths[i], bytes);
+                    FileBundle.WriteZone(paths[i], items[i].OriginZone);
                 }
                 finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes); }
             }
@@ -130,14 +131,14 @@ static class Paster
         return data;
     }
 
-    static void WriteItemClipboard(DataObject data, Guid id, Func<bool>? isCurrent)
+    static uint WriteItemClipboard(DataObject data, Guid id, Func<bool>? isCurrent)
     {
         data.SetData(OwnFormat, new MemoryStream(id.ToByteArray()));
         if (isCurrent != null && !isCurrent()) throw new OperationCanceledException();
-        WriteClipboard(data);
+        return WriteClipboard(data);
     }
 
-    public static void SetArchiveClipboard(ClipItem item, string archive, Func<bool> isCurrent) =>
+    public static uint SetArchiveClipboard(ClipItem item, string archive, Func<bool> isCurrent) =>
         WriteItemClipboard(FileData([archive]), item.Id, isCurrent);
 
     public static Task<string> CreateFolderArchiveAsync(string source, CancellationToken cancel, Action<string>? progress = null) => Task.Run(() =>
@@ -170,6 +171,7 @@ static class Paster
                 var name = System.IO.Path.GetFileName(item.FileName ?? "animation.gif");
                 var path = System.IO.Path.Combine(dir, name);
                 System.IO.File.WriteAllBytes(path, bytes);
+                FileBundle.WriteZone(path, item.OriginZone);
                 paths = [path];
             }
             System.IO.Directory.SetLastWriteTimeUtc(dir, DateTime.UtcNow);
@@ -178,7 +180,7 @@ static class Paster
         catch { try { Directory.Delete(dir, recursive: true); } catch { } throw; }
     }
 
-    internal static void MarkSensitive(DataObject data)
+    internal static void MarkSensitive(IDataObject data)
     {
         data.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream(new byte[] { 1 }));
         data.SetData("CanIncludeInClipboardHistory", new MemoryStream(new byte[4]));
@@ -212,28 +214,49 @@ static class Paster
         return s is ['"', .., '"'] ? s : $"\"{s}\"";
     }
 
-    public static void CopyText(string text, bool excludeFromHistory = false, bool sensitive = false) => WriteClipboard(TextClipboard(text, excludeFromHistory, sensitive));
+    public static uint CopyText(string text, bool excludeFromHistory = false, bool sensitive = false, uint? expected = null) =>
+        WriteClipboard(TextClipboard(text, excludeFromHistory, sensitive), expected);
 
     /// <summary>Картинка в буфер без новой записи в истории (запись уже добавлена вызывающим).</summary>
     public static void CopyImage(BitmapSource bitmap, byte[] png) => WriteItemClipboard(ImageClipboard(bitmap, png), Guid.Empty, null);
 
-    static void WriteClipboard(DataObject data)
+    static uint WriteClipboard(DataObject data, uint? expected = null)
     {
+        const string format = "ArkCopyBuffer.Write";
+        var marker = Guid.NewGuid().ToByteArray();
+        data.SetData(format, new MemoryStream(marker), false);
         for (int attempt = 0; ; attempt++)
         {
             try
             {
+                if (expected.HasValue && !ClipboardUnchanged(expected.Value, GetClipboardSequenceNumber())) return 0;
                 Clipboard.SetDataObject(data, copy: true);
                 CtrlVReplacement.Forget(); // A new app copy can have exactly the same text as the previous replacement.
-                return;
+                break;
             }
             catch (ExternalException) when (attempt < 5) { Thread.Sleep(40); }
         }
+
+        // Do not arm an automatic paste with a competing writer's sequence.
+        uint sequence = GetClipboardSequenceNumber();
+        try
+        {
+            Span<byte> actual = stackalloc byte[16];
+            return ClipboardSnapshot.TryOpen()?.GetData(format, false) is MemoryStream stream
+                && ClipboardWatcher.TryReadPrefix(stream, actual) && actual.SequenceEqual(marker)
+                && ClipboardUnchanged(sequence, GetClipboardSequenceNumber()) ? sequence : 0;
+        }
+        catch (ExternalException) { return 0; }
     }
 
     /// <returns>false, если нужное окно недоступно — запись осталась в буфере.</returns>
-    public static Task<bool> PasteInto(IntPtr target, Func<bool>? isCurrent = null) =>
-        SendTo(target, () => SendKeys((VK_CONTROL, true), (VK_V, true), (VK_V, false), (VK_CONTROL, false)), isCurrent);
+    public static Task<bool> PasteInto(IntPtr target, uint sequence, Func<bool> isCurrent) =>
+        SendTo(target, () => SendKeys((VK_CONTROL, true), (VK_V, true), (VK_V, false), (VK_CONTROL, false)),
+            () => isCurrent() && ClipboardUnchanged(sequence));
+
+    internal static bool ClipboardUnchanged(uint expected) => ClipboardUnchanged(expected, GetClipboardSequenceNumber());
+
+    internal static bool ClipboardUnchanged(uint expected, uint current) => expected != 0 && expected == current;
 
     /// <summary>Печатает символ(ы) в окно, минуя буфер обмена — история не засоряется.</summary>
     public static Task<bool> TypeInto(IntPtr target, string text) => SendTo(target, () => SendText(text));
@@ -258,6 +281,6 @@ static class Paster
         if (isCurrent != null && !isCurrent()) return false;
         if (held.Length > 0 && !SendKeys([(VK_MASK, true), (VK_MASK, false), .. held])) return false; // маска — чтобы отпускание Win не открыло Start
 
-        return send();
+        return GetForegroundWindow() == target && (isCurrent == null || isCurrent()) && send();
     }
 }

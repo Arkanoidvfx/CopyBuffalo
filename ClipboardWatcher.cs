@@ -141,10 +141,13 @@ sealed class ClipboardWatcher : IDisposable
                         bool replay = string.Equals(sourceApp, "svchost", StringComparison.OrdinalIgnoreCase)
                             && d.GetFormats(false).All(format => format == DataFormats.UnicodeText
                                 || format == "ExcludeClipboardContentFromMonitorProcessing");
+                        bool protect = ExplicitSecret(d) || d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")
+                            || d.GetDataPresent("Clipboard Viewer Ignore") || !ClipItem.IsPlainLink(secret)
+                            || WebsitePreview.IsOneTimePath(new Uri(secret.Trim()).GetComponents(UriComponents.Path, UriFormat.SafeUnescaped));
                         await RunQueued(async () => await _ui.InvokeAsync(() =>
                         {
                             if (replay && _store.Items.Any(item => !item.IsImage && !item.IsMedia && !item.IsSensitive && item.Text == secret)) return;
-                            _store.Add(secret, null, null, now, sourceApp, sensitive: true);
+                            _store.Add(secret, null, null, now, sourceApp, sensitive: protect);
                         }));
                     }
                     return;
@@ -228,7 +231,7 @@ sealed class ClipboardWatcher : IDisposable
         if (result is var (hash, w, h)) await _ui.InvokeAsync(() => _store.AddImage(hash, w, h, now, sourceApp: sourceApp));
     }
 
-    async Task AddGifAsync(byte[] gif, DateTime now, string? sourceApp, StorageSettings limits)
+    async Task AddGifAsync(byte[] gif, DateTime now, string? sourceApp, StorageSettings limits, int zone = -1)
     {
         if (gif is not [(byte)'G', (byte)'I', (byte)'F', ..] || gif.Length < 10) return; // расширение/формат ещё не значит, что внутри GIF
         int width = BitConverter.ToUInt16(gif, 6), height = BitConverter.ToUInt16(gif, 8);
@@ -245,7 +248,7 @@ sealed class ClipboardWatcher : IDisposable
             // Размер — из заголовка (логический экран GIF): первый кадр бывает меньше.
             return (hash, width, height);
         });
-        await _ui.InvokeAsync(() => _store.AddImage(hash, w, h, now, gif: true, sourceApp: sourceApp));
+        await _ui.InvokeAsync(() => _store.AddImage(hash, w, h, now, gif: true, sourceApp: sourceApp, originZone: zone));
     }
 
     /// <summary>Копирование одной папки: сохраняем путь, не обходим содержимое.</summary>
@@ -300,9 +303,9 @@ sealed class ClipboardWatcher : IDisposable
     async Task AddFileAsync(string path, string kind, DateTime now, string? sourceApp, StorageSettings limits)
     {
         // Чтение и шифрование большого файла — в пуле.
-        var bytes = await Task.Run(() => ReadFileBytes(path, limits.MaxFileBytes));
+        var (bytes, zone) = await Task.Run(() => (ReadFileBytes(path, limits.MaxFileBytes), FileBundle.ReadZone(path)));
         if (bytes == null) return;
-        if (kind == "gif") { await AddGifAsync(bytes, now, sourceApp, limits); return; }
+        if (kind == "gif") { await AddGifAsync(bytes, now, sourceApp, limits, zone); return; }
 
         var dir = _store.ImagesDir;
         var (hash, hasThumb) = await Task.Run(() =>
@@ -313,7 +316,7 @@ sealed class ClipboardWatcher : IDisposable
             ImageFiles.WriteMedia(dir, hash, bytes, thumb, limits.ThumbnailPixels);
             return (hash, thumb != null);
         });
-        await _ui.InvokeAsync(() => _store.AddMedia(hash, kind, Path.GetFileName(path), bytes.LongLength, hasThumb, now, sourceApp));
+        await _ui.InvokeAsync(() => _store.AddMedia(hash, kind, Path.GetFileName(path), bytes.LongLength, hasThumb, now, sourceApp, originZone: zone));
     }
 
     static byte[]? ReadFileBytes(string path, long maxBytes)
@@ -342,10 +345,16 @@ sealed class ClipboardWatcher : IDisposable
     internal static bool Sensitive(IDataObject d, bool includeViewerIgnore = true) =>
         d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")
         || (includeViewerIgnore && d.GetDataPresent("Clipboard Viewer Ignore"))
+        || ExplicitSecret(d)
+        || (d.GetDataPresent("CanIncludeInClipboardHistory")
+            && d.GetData("CanIncludeInClipboardHistory") is MemoryStream ms && HistoryDisabled(ms));
+
+    // A cloud-only exclusion must survive local history, even for an otherwise ordinary URL.
+    static bool ExplicitSecret(IDataObject d) =>
+        (d.GetDataPresent("CanUploadToCloudClipboard")
+            && d.GetData("CanUploadToCloudClipboard") is MemoryStream cloud && HistoryDisabled(cloud))
         || d.GetDataPresent("org.nspasteboard.ConcealedType")
         || d.GetDataPresent("application/x-nspasteboard-concealed-type")
-        || (d.GetDataPresent("CanIncludeInClipboardHistory")
-            && d.GetData("CanIncludeInClipboardHistory") is MemoryStream ms && HistoryDisabled(ms))
         || new[] { "x-kde-passwordManagerHint", "application/x-kde-passwordManagerHint" }.Any(format =>
             d.GetDataPresent(format) && d.GetData(format) is MemoryStream { Length: <= 32 } hint
             && System.Text.Encoding.UTF8.GetString(hint.ToArray()).TrimEnd('\0') == "secret");
@@ -630,12 +639,12 @@ sealed class ClipboardWatcher : IDisposable
         var secretStore = new HistoryStore(Path.Combine(dir, "sensitive-capture", "history.dat"));
         var secretWatcher = new ClipboardWatcher(secretStore, () => sequence, _ => (sequence, IntPtr.Zero, current));
         foreach (var marker in new[] { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore",
-            "CanIncludeInClipboardHistory", "org.nspasteboard.ConcealedType", "application/x-nspasteboard-concealed-type", "x-kde-passwordManagerHint" })
+            "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "org.nspasteboard.ConcealedType", "application/x-nspasteboard-concealed-type", "x-kde-passwordManagerHint" })
         {
             var marked = new DataObject();
             marked.SetData(DataFormats.UnicodeText, "synthetic secret " + marker);
             marked.SetData(DataFormats.Rtf, "private rich text");
-            marked.SetData(marker, marker == "CanIncludeInClipboardHistory" ? new MemoryStream(new byte[4])
+            marked.SetData(marker, marker is "CanIncludeInClipboardHistory" or "CanUploadToCloudClipboard" ? new MemoryStream(new byte[4])
                 : marker == "x-kde-passwordManagerHint" ? new MemoryStream("secret"u8.ToArray()) : (object)true);
             current = marked;
             sequence++;
@@ -646,7 +655,7 @@ sealed class ClipboardWatcher : IDisposable
         current = Paster.TextClipboard("internal copy", excludeFromHistory: true);
         sequence++;
         Complete(secretWatcher.CaptureCurrent());
-        check(secretStore.Items.Count == 6, "our ignored internal writes still do not create password history entries");
+        check(secretStore.Items.Count == 7, "our ignored internal writes still do not create password history entries");
         var incognito = new DataObject();
         incognito.SetData(DataFormats.UnicodeText, "https://github.com/D4Vinci/Scrapling");
         incognito.SetData("CanIncludeInClipboardHistory", new MemoryStream(new byte[4]));
@@ -655,6 +664,16 @@ sealed class ClipboardWatcher : IDisposable
         Complete(secretWatcher.CaptureCurrent());
         check(secretStore.Items[0] is { IsSensitive: false, Preview: "https://github.com/D4Vinci/Scrapling", Kind: "url" },
             "link copied with Chrome's no-history flag is captured readable");
+
+        foreach (var flag in new[] { "org.nspasteboard.ConcealedType", "CanUploadToCloudClipboard" })
+        {
+            var hiddenLink = Text("https://example.invalid/private/" + flag);
+            hiddenLink.SetData(flag, new MemoryStream(new byte[4]));
+            current = ClipboardSnapshot.Materialize(hiddenLink, new());
+            sequence++;
+            Complete(secretWatcher.CaptureCurrent());
+            check(secretStore.Items[0].IsSensitive, "concealed URL stays private: " + flag);
+        }
 
         string ownerApp = "editor";
         var relayStore = new HistoryStore(Path.Combine(dir, "clipboard-relay", "history.dat"));

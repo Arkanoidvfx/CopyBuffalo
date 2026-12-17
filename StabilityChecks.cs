@@ -11,6 +11,10 @@ static class StabilityChecks
 {
     internal static void Run(string dir, Action<bool, string> check)
     {
+        check(App.SamePasteTarget(1, 2, 1, 2) && !App.SamePasteTarget(1, 2, 3, 2) && !App.SamePasteTarget(1, 2, 1, 4),
+            "delayed Ctrl+V rejects focus changes and reused window handles");
+        check(Paster.ClipboardUnchanged(20, 20) && !Paster.ClipboardUnchanged(20, 21) && !Paster.ClipboardUnchanged(0, 0),
+            "delayed paste requires the exact clipboard sequence");
         var root = Path.Combine(dir, "stability");
         var store = new HistoryStore(Path.Combine(root, "history.dat"));
         byte[] bytes = "ORIGINAL"u8.ToArray();
@@ -35,7 +39,22 @@ static class StabilityChecks
         File.WriteAllText(extracted[0], "MODIFIED");
         var repeated = FileBundle.Extract(bundle, Path.Combine(root, "bundle"), 2);
         check(File.ReadAllBytes(repeated[0]).SequenceEqual(bytes), "stability: bundle extraction never reuses externally edited files");
+        File.WriteAllText(other + ":Zone.Identifier", "[Other]\r\nZoneId=0\r\n[ZoneTransfer]\r\nZoneId=0\r\nZoneId=3\r\n");
+        check(FileBundle.ReadZone(other) == 3, "unrelated fields and duplicate zones cannot downgrade origin");
+        var marked = FileBundle.Pack([second, other]);
+        var restoredFiles = FileBundle.Extract(marked, Path.Combine(root, "marked"), 2);
+        check(!marked.SequenceEqual(bundle) && FileBundle.ReadZone(restoredFiles[0]) == -1 && FileBundle.ReadZone(restoredFiles[1]) == 3,
+            "bundles preserve separate origin marks and bind them to the bundle hash");
+        FileBundle.WriteZone(restoredFiles[0], 4);
+        string archive = Path.Combine(root, "marked.zip");
+        FolderArchive.Create(Path.Combine(root, "marked"), archive, CancellationToken.None);
+        check(FileBundle.ReadZone(archive) == 4, "folder ZIP inherits the most restrictive file zone");
+        store.AddMedia(hash, "text", "example.txt", bytes.Length, false, DateTime.UtcNow, originZone: 3);
         store.Save();
+        var saved = new HistoryStore(Path.Combine(root, "history.dat"));
+        saved.Load(DateTime.UtcNow);
+        check(saved.Items.Count == 2 && FileBundle.ReadZone(Paster.PrepareFiles(saved.Items.Single(i => i.OriginZone == 3), saved.ImagesDir).paths[0]) == 3,
+            "equal single-file payloads with distinct zones survive reload and paste");
         File.WriteAllText(Path.Combine(root, "history.dat"), "synthetic corruption");
         new HistoryStore(Path.Combine(root, "history.dat")).Load(DateTime.UtcNow);
         var backup = Directory.GetDirectories(root, "history.corrupt-*.dat.images").Single();

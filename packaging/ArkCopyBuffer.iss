@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.2.18"
+  #error AppVersion is required from the project file
 #endif
 
 [Setup]

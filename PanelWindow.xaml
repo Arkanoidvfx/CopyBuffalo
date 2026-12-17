@@ -1232,6 +1232,7 @@
                             <RadioButton x:Name="ReplacementSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE8AC;" Content="{local:Loc Key=SEF09FBF29CA7ECC1}" Click="ShowReplacementSettings_Click" AutomationProperties.Name="{local:Loc Key=SEF09FBF29CA7ECC1}"/>
                             <RadioButton x:Name="StorageSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE81C;" Content="{local:Loc Key=S349065E9C4467894}" Click="ShowStorageSettings_Click" AutomationProperties.Name="{local:Loc Key=S4EBEB45A877CDD5E}"/>
                             <RadioButton x:Name="VfxSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE945;" Content="{local:Loc Key=S4A767F2AA26A9A0D}" Click="ShowVfxSettings_Click" AutomationProperties.Name="{local:Loc Key=SFD1E6F563F5BACAD}"/>
+                            <RadioButton x:Name="PhoneSettingsTab" GroupName="Settings" Style="{StaticResource SettingsNav}" Tag="&#xE8EA;" Content="{local:Loc Key=S822F9FD9BA2D117E}" Click="ShowPhoneSettings_Click" AutomationProperties.Name="{local:Loc Key=S53B97805C229AC7F}"/>
                         </StackPanel>
                         <Border x:Name="SettingsNavMark" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,10,0,0"
                                 Background="{DynamicResource Accent}" IsHitTestVisible="False"/>
@@ -1561,6 +1562,42 @@
                                 <ToggleButton x:Name="ReactionToggle" Style="{StaticResource SettingToggle}" IsChecked="True" Checked="VfxExtras_Changed" Unchecked="VfxExtras_Changed" AutomationProperties.Name="{local:Loc Key=SB6F33BC23530A58D}">
                                     <local:SettingText Title="{local:Loc Key=SB6F33BC23530A58D}" Hint="{local:Loc Key=SD9207D64DC446EFA}"/>
                                 </ToggleButton>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <ScrollViewer x:Name="PhoneSettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <StackPanel Margin="24,18,20,20">
+                                <TextBlock Text="{local:Loc Key=S822F9FD9BA2D117E}" Style="{StaticResource SettingsTitle}"/>
+                                <ToggleButton x:Name="PhoneToggle" Style="{StaticResource SettingToggle}" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S30145146CB667514}">
+                                    <local:SettingText Title="{local:Loc Key=S30145146CB667514}" Hint="{local:Loc Key=SB489324C4EC60F8F}"/>
+                                </ToggleButton>
+                                <ToggleButton x:Name="PhoneClipboardToggle" Style="{StaticResource SettingToggle}" IsChecked="True" Checked="Phone_Changed" Unchecked="Phone_Changed" AutomationProperties.Name="{local:Loc Key=S17424EB150B417D3}">
+                                    <local:SettingText Title="{local:Loc Key=S17424EB150B417D3}"/>
+                                </ToggleButton>
+                                <TextBlock x:Name="PhoneStatus" Style="{StaticResource SettingsNote}" AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock Text="{local:Loc Key=SAB71AFB97F2E9EA6}" Style="{StaticResource SettingsHeading}"/>
+                                <TextBlock Text="{local:Loc Key=S6DD75BD110D44A90}" Style="{StaticResource SettingsNote}" Margin="0,0,0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <Border Background="White" CornerRadius="6" Padding="6" VerticalAlignment="Top">
+                                        <Image x:Name="PhoneQr" Width="168" Height="168" RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True" AutomationProperties.Name="{local:Loc Key=S6DD75BD110D44A90}"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition MinHeight="26"/><RowDefinition MinHeight="26"/><RowDefinition MinHeight="26"/></Grid.RowDefinitions>
+                                            <TextBlock Text="{local:Loc Key=SDA82E80563D75A61}" Foreground="{DynamicResource TextSecondary}"/>
+                                            <TextBlock x:Name="PhoneHost" Grid.Column="2" FontFamily="{StaticResource MonoFont}"/>
+                                            <TextBlock Grid.Row="1" Text="{local:Loc Key=S90947197F86BFDEA}" Foreground="{DynamicResource TextSecondary}"/>
+                                            <TextBlock x:Name="PhonePort" Grid.Row="1" Grid.Column="2" FontFamily="{StaticResource MonoFont}"/>
+                                            <TextBlock Grid.Row="2" Text="{local:Loc Key=S1B3A63B288A42D4F}" Foreground="{DynamicResource TextSecondary}"/>
+                                            <TextBlock x:Name="PhoneToken" Grid.Row="2" Grid.Column="2" FontFamily="{StaticResource MonoFont}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                            <Button x:Name="PhoneCopyButton" Content="{local:Loc Key=S1ECDDF40BFEB28AB}" Style="{StaticResource StandardButton}" Click="PhoneCopy_Click" Margin="0,0,8,0"/>
+                                            <Button Content="{local:Loc Key=S1A0517BFD5DCF6AA}" Style="{StaticResource StandardButton}" Click="PhoneRegenerate_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

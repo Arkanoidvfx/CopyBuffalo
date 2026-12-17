@@ -27,7 +27,7 @@ static class FolderArchive
         var partial = destination + ".partial";
         bool created = false;
         long bytes = 0, nextSpaceCheck = 0;
-        int files = 0;
+        int files = 0, zone = -1;
         var clock = Stopwatch.StartNew();
         void Report(bool force = false)
         {
@@ -55,6 +55,7 @@ static class FolderArchive
                     if (item is DirectoryInfo) { zip.CreateEntry(name + "/"); Report(); continue; }
                     using var input = new FileStream(item.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
                         buffer.Length, FileOptions.SequentialScan);
+                    zone = Math.Max(zone, FileBundle.ReadZone(item.FullName));
                     var entry = zip.CreateEntry(name, CompressionLevel.Fastest);
                     if (item.LastWriteTime.Year is >= 1980 and <= 2107) entry.LastWriteTime = item.LastWriteTime;
                     using var target = entry.Open();
@@ -74,6 +75,7 @@ static class FolderArchive
             }
             Report(true);
             cancel.ThrowIfCancellationRequested();
+            FileBundle.WriteZone(partial, zone);
             File.Move(partial, destination); // готовый ZIP появляется только после успешного завершения
             return destination;
         }

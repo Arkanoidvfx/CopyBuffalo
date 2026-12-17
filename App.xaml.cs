@@ -23,6 +23,7 @@ public partial class App : Application
     HistoryStore _store = null!;
     StorageSettings _storage = new();
     ClipboardWatcher _watcher = null!;
+    PhoneListener _phone = null!;
     WinVHook? _hook;
     PanelWindow _panel = null!;
     readonly PromptCompressor _compressor = new();
@@ -65,8 +66,10 @@ public partial class App : Application
             System.Windows.Media.RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             try
             {
-                if (look is [var name]) Skin.Kind = Enum.TryParse<SkinKind>(name, true, out var kind) && Enum.IsDefined(kind) ? kind : throw new ArgumentException("Unknown skin: " + name);
+                bool symbols = look is ["--symbols"];
+                if (!symbols && look is [var name]) Skin.Kind = Enum.TryParse<SkinKind>(name, true, out var kind) && Enum.IsDefined(kind) ? kind : throw new ArgumentException("Unknown skin: " + name);
                 ApplyTheme();
+                if (symbols) SymbolsChecks.SelfTest(localeDirectory, LocalizationChecks.Require);
                 LocalizationChecks.Run(localeDirectory);
                 Shutdown(0);
             }
@@ -196,9 +199,11 @@ public partial class App : Application
 
         CleanTemp(_storage.TempDays);
         _watcher = new ClipboardWatcher(_store);
+        _phone = new PhoneListener(_store);
         AppIcons.Folder = Path.Combine(DataDir, "icons");
         _panel = new PanelWindow(_store, new SymbolCatalog(Path.Combine(DataDir, "symbols.json")));
         _panel.Storage = _storage;
+        _panel.Phone = _phone;
         _panel.LanguageChanged += language =>
         {
             // Язык интерфейса читается только при старте: выбор сохраняем вместе с перезапуском (панель уже спросила).
@@ -217,6 +222,7 @@ public partial class App : Application
             settings.Write(key);
             _storage = settings;
             _watcher.Storage = settings;
+            _phone.Storage = settings;
             _store.ApplyStorage(settings, DateTime.UtcNow);
             CleanTemp(settings.TempDays);
         };
@@ -409,6 +415,7 @@ public partial class App : Application
         _ocr.Dispose();
         _hook?.Dispose();
         _watcher?.Dispose();
+        _phone?.Dispose();
         _compressor.Dispose();
         // Синхронно и дожидаясь фоновой записи. Только после полного старта: недогруженная история затёрла бы файл.
         if (_started) try { _store.Save(); } catch (Exception ex) { Log(ex); }
@@ -485,16 +492,23 @@ public partial class App : Application
 
     void OnPasteRequested(ClipItem item, bool plainText) => OnPasteRequested(item, plainText, null);
 
-    /// <summary>Хук придержал Ctrl+V: подменяем буфер на вариант для этого окна и в любом случае отдаём V дальше.</summary>
-    void OnCtrlV(IntPtr foreground) => Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+    internal static bool SamePasteTarget(IntPtr target, uint pid, IntPtr current, uint currentPid) =>
+        target != IntPtr.Zero && target == current && pid != 0 && pid == currentPid;
+
+    void OnCtrlV(IntPtr foreground, uint pid, uint sequence) => Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
     {
-        try { CtrlVReplacement.Prepare(_pasteReplacement, foreground); }
-        catch (Exception ex) { Log(ex); } // буфер занят или текст вырос сверх лимита — вставится как есть
-        finally
+        bool Current()
         {
-            if (Native.IsDown(Native.VK_CONTROL)) Native.SendKeys((Native.VK_V, true), (Native.VK_V, false));
-            else Native.SendKeys((Native.VK_CONTROL, true), (Native.VK_V, true), (Native.VK_V, false), (Native.VK_CONTROL, false));
+            Native.GetWindowThreadProcessId(foreground, out uint owner);
+            return SamePasteTarget(foreground, pid, Native.GetForegroundWindow(), owner)
+                && !Native.IsInputBlocked(foreground) && Paster.ClipboardUnchanged(sequence, Native.GetClipboardSequenceNumber());
         }
+        if (!Current()) return;
+        try { sequence = CtrlVReplacement.Prepare(_pasteReplacement, foreground, sequence); }
+        catch (Exception ex) { Log(ex); return; }
+        if (!Current()) return;
+        if (Native.IsDown(Native.VK_CONTROL)) Native.SendKeys((Native.VK_V, true), (Native.VK_V, false));
+        else Native.SendKeys((Native.VK_CONTROL, true), (Native.VK_V, true), (Native.VK_V, false), (Native.VK_CONTROL, false));
     });
 
     /// <summary>Ctrl+клик: запись в кавычках. В историю новая запись не попадает, пароль остаётся помеченным.</summary>
@@ -505,11 +519,12 @@ public partial class App : Application
         bool Current() => version == _pasteVersion;
         _panel.HideAfterUse();
         var target = _target;
+        uint sequence;
         try
         {
             var replaced = _pasteReplacement.Into(target).For(item);
-            Paster.CopyText(Paster.Quoted(replaced ?? item.Text), excludeFromHistory: true, sensitive: item.IsSensitive);
-            if (replaced != null) CtrlVReplacement.Remember(Paster.Quoted(item.Text), Paster.Quoted(replaced));
+            sequence = Paster.CopyText(Paster.Quoted(replaced ?? item.Text), excludeFromHistory: true, sensitive: item.IsSensitive);
+            if (replaced != null) CtrlVReplacement.Remember(Paster.Quoted(item.Text), Paster.Quoted(replaced), sequence);
         }
         catch (PasteReplacement.LimitExceededException)
         {
@@ -524,7 +539,7 @@ public partial class App : Application
         }
         _store.Touch(item.Id, DateTime.UtcNow);
         if (target == IntPtr.Zero) return; // открыто из трея — только копируем
-        if (!await Paster.PasteInto(target, Current) && Current())
+        if (!await Paster.PasteInto(target, sequence, Current) && Current() && Paster.ClipboardUnchanged(sequence))
             Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
     }
 
@@ -543,14 +558,15 @@ public partial class App : Application
             {
                 if (!first) await Task.Delay(ClipStack.PasteGapMs);
                 first = false;
-                if (!Current()) return;
-                if (step.Items.Count == 1) await Paster.SetClipboardAsync(step.Items[0], false, _store.ImagesDir, Current, step.Text);
-                else if (step.Text is { } text) Paster.CopyText(text, excludeFromHistory: true);
-                else await Paster.SetImageSeriesClipboardAsync(step.Items, _store.ImagesDir, Current);
+                if (!Current() || step.Items.Any(i => i.IsSensitive)) return;
+                uint sequence;
+                if (step.Items.Count == 1) sequence = await Paster.SetClipboardAsync(step.Items[0], false, _store.ImagesDir, Current, step.Text);
+                else if (step.Text is { } text) sequence = Paster.CopyText(text, excludeFromHistory: true);
+                else sequence = await Paster.SetImageSeriesClipboardAsync(step.Items, _store.ImagesDir, Current);
                 if (target == IntPtr.Zero) return; // открыто из трея — вставлять некуда, остаётся первая часть в буфере
-                if (!await Paster.PasteInto(target, Current))
+                if (!await Paster.PasteInto(target, sequence, Current))
                 {
-                    if (Current()) Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
+                    if (Current() && Paster.ClipboardUnchanged(sequence)) Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
                     return;
                 }
             }
@@ -583,17 +599,18 @@ public partial class App : Application
         {
             _panel.HideAfterUse();
             var target = _target;
+            uint sequence;
             try
             {
                 if (batch == null)
                 {
                     var replaced = _pasteReplacement.Into(target).For(item);
-                    await Paster.SetClipboardAsync(item, plainText, _store.ImagesDir, Current, replaced);
-                    if (replaced != null && Current()) CtrlVReplacement.Remember(item.Text, replaced);
+                    sequence = await Paster.SetClipboardAsync(item, plainText, _store.ImagesDir, Current, replaced);
+                    if (replaced != null && Current()) CtrlVReplacement.Remember(item.Text, replaced, sequence);
                 }
                 else
                 {
-                    await Paster.SetImageSeriesClipboardAsync(batch, _store.ImagesDir, Current);
+                    sequence = await Paster.SetImageSeriesClipboardAsync(batch, _store.ImagesDir, Current);
                     if (!Current()) return;
                     var copiedAt = DateTime.UtcNow;
                     foreach (var image in batch) _store.Touch(image.Id, copiedAt);
@@ -637,10 +654,10 @@ public partial class App : Application
             }
             if (target == IntPtr.Zero) return; // открыто из трея — только копируем
             if (!Current()) return;
-            pasted = await Paster.PasteInto(target, Current);
+            pasted = await Paster.PasteInto(target, sequence, Current);
             if (!Current()) { pasted = false; return; }
             if (TraceOn) Trace($"paste into {ProcessOf(target)}: {pasted}, fgNow={ProcessOf(Native.GetForegroundWindow())}");
-            if (!pasted) Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
+            if (!pasted && Paster.ClipboardUnchanged(sequence)) Notify(InfoKind.Info, UiText.T("Скопировано."), UiText.T("Не удалось вставить в нужное окно. Нажмите Ctrl+V."));
         }
         finally { if (series is { } ticket) ticket.Complete(pasted); }
     }
@@ -687,7 +704,7 @@ public partial class App : Application
                     if (ReferenceEquals(_archiveCancel, cancel) && Current()) _panel.SetArchiveProgress(message, cancel.Cancel);
                 }));
             if (!Current()) throw new OperationCanceledException();
-            Paster.SetArchiveClipboard(item, archive, Current);
+            uint sequence = Paster.SetArchiveClipboard(item, archive, Current);
             copied = true;
             _store.Touch(item.Id, DateTime.UtcNow);
             _panel.SetArchiveProgress(null);
@@ -698,9 +715,9 @@ public partial class App : Application
             if (canPaste)
             {
                 _panel.HideAfterUse();
-                if (await Paster.PasteInto(target, Current)) return;
+                if (await Paster.PasteInto(target, sequence, Current)) return;
             }
-            if (Current()) Notify(InfoKind.Success, UiText.T("ZIP готов и скопирован."), UiText.T("Нажмите Ctrl+V в приложении, принимающем файлы."));
+            if (Current() && Paster.ClipboardUnchanged(sequence)) Notify(InfoKind.Success, UiText.T("ZIP готов и скопирован."), UiText.T("Нажмите Ctrl+V в приложении, принимающем файлы."));
         }
         catch (OperationCanceledException)
         {

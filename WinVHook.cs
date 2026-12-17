@@ -20,7 +20,7 @@ sealed class WinVHook : IDisposable
 
     readonly Action<IntPtr> _triggered; // аргумент — окно, которое было активно в момент нажатия
     readonly Func<IntPtr, bool>? _ctrlVWanted;
-    readonly Action<IntPtr>? _ctrlV;
+    readonly Action<IntPtr, uint, uint>? _ctrlV;
     readonly LowLevelKeyboardProc _proc; // держим ссылку, иначе GC соберёт делегат
     readonly Thread _thread;
     readonly ManualResetEventSlim _ready = new();
@@ -30,7 +30,7 @@ sealed class WinVHook : IDisposable
     bool _winHeld;     // Win зажат (для отличия нового нажатия от автоповтора)
     bool _comboUsed;   // за это нажатие Win был Win+V → отпускание Win надо замаскировать
 
-    public WinVHook(Action<IntPtr> triggered, Func<IntPtr, bool>? ctrlVWanted = null, Action<IntPtr>? ctrlV = null)
+    public WinVHook(Action<IntPtr> triggered, Func<IntPtr, bool>? ctrlVWanted = null, Action<IntPtr, uint, uint>? ctrlV = null)
     {
         _triggered = triggered;
         _ctrlVWanted = ctrlVWanted;
@@ -104,10 +104,12 @@ sealed class WinVHook : IDisposable
                     && !IsDown(VK_MENU) && !IsDown(VK_SHIFT) && !IsDown(VK_LWIN) && !IsDown(VK_RWIN))
                 {
                     var foreground = GetForegroundWindow();
-                    if (_ctrlVWanted?.Invoke(foreground) == true)
+                    uint sequence = GetClipboardSequenceNumber();
+                    if (sequence != 0 && _ctrlVWanted?.Invoke(foreground) == true)
                     {
                         _vSwallowed = true;
-                        ThreadPool.QueueUserWorkItem(_ => _ctrlV(foreground));
+                        GetWindowThreadProcessId(foreground, out uint pid);
+                        ThreadPool.QueueUserWorkItem(_ => _ctrlV(foreground, pid, sequence));
                         return 1;
                     }
                 }

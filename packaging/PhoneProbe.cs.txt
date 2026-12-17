@@ -1,0 +1,19 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+
+// Exercise the release assembly without adding a process-launching command to the installed app.
+var assembly = Assembly.Load("ArkCopyBuffer");
+const BindingFlags access = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+object Create(string name, params object[] args) =>
+    Activator.CreateInstance(assembly.GetType("ArkCopyBuffer." + name)!, access, null, args, null)!;
+
+var store = Create("HistoryStore", Path.Combine(Path.GetTempPath(), "probe-history.dat"));
+using var listener = (IDisposable)Create("PhoneListener", store, 0, new string('b', 32));
+var info = new ProcessStartInfo(args[0]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true };
+foreach (var arg in args.Skip(1)) info.ArgumentList.Add(arg);
+using var proc = Process.Start(info)!;
+proc.StandardInput.WriteLine(listener.GetType().GetMethod("Pairing", access)!.Invoke(listener, ["127.0.0.1"]));
+proc.StandardInput.Close();
+if (!proc.WaitForExit(25000)) { proc.Kill(); throw new TimeoutException("Android probe timed out"); }
+if (proc.ExitCode != 0) throw new Exception("Android pairing check failed");

@@ -2366,6 +2366,19 @@
 <data name="SC37EFE9530BDDE6E" xml:space="preserve"><value>概要に戻る</value></data>
 <data name="S81DA2D58E42F3647" xml:space="preserve"><value>グループを選んで項目を表示</value></data>
 <data name="SCD45EC7836B5CB5E" xml:space="preserve"><value>フィルターをクリア</value></data>
+<data name="S822F9FD9BA2D117E" xml:space="preserve"><value>電話</value></data>
+<data name="S53B97805C229AC7F" xml:space="preserve"><value>電話の設定</value></data>
+<data name="S30145146CB667514" xml:space="preserve"><value>電話からテキストを受信</value></data>
+<data name="S17424EB150B417D3" xml:space="preserve"><value>受信したテキストをすぐにクリップボードへ</value></data>
+<data name="S6DD75BD110D44A90" xml:space="preserve"><value>CopyBuffalo Phone アプリで QR コードを読み取るか、アドレス、ポート、コードを手動で入力してください。電話と PC は同じネットワークにある必要があります。</value></data>
+<data name="SDA82E80563D75A61" xml:space="preserve"><value>アドレス</value></data>
+<data name="S90947197F86BFDEA" xml:space="preserve"><value>ポート</value></data>
+<data name="S1A0517BFD5DCF6AA" xml:space="preserve"><value>新しいコード</value></data>
+<data name="SAACC3EFA772B86E4" xml:space="preserve"><value>受信中 · ポート {0}</value></data>
+<data name="S60420FE4F5B6189C" xml:space="preserve"><value>受信はオフ</value></data>
+<data name="SED0DB441ADE2DEC4" xml:space="preserve"><value>ポート {0} は使用中です: {1}</value></data>
+<data name="SABB504E01C9949B0" xml:space="preserve"><value>ネットワークが見つかりません: PC をローカルネットワークに接続してください。</value></data>
+<data name="SB489324C4EC60F8F" xml:space="preserve"><value>初めてオンにすると Windows がファイアウォールの許可を求めます。プライベートネットワークで許可してください。</value></data>
 <data name="S775FA80A5F1D8D8D" xml:space="preserve"><value>項目を長押しして編集</value></data>
 <data name="S9F8AA1C788B92C6C" xml:space="preserve"><value>パネルの透明度</value></data>
 <data name="S7F0D916BD1254F85" xml:space="preserve"><value>パネルの背景</value></data>
@@ -2432,6 +2445,7 @@
   <data name="SF4E985D39510C047" xml:space="preserve"><value>パネル下部のショートカット表示です。</value><comment>Строка с сочетаниями клавиш внизу панели.</comment></data>
   <data name="SDC13524FAC38464E" xml:space="preserve"><value>パネルの開閉を滑らかに表示します。</value><comment>Плавное появление и исчезновение панели.</comment></data>
   <data name="S98A59F474450F99C" xml:space="preserve"><value>貼り付けとコピーの際に文字を置き換えます。保存された項目は変わりません。</value><comment>Меняет текст при вставке и копировании. Сама запись остаётся прежней.</comment></data>
+  <data name="SAB71AFB97F2E9EA6" xml:space="preserve"><value>接続</value><comment>Подключение</comment></data>
   <data name="S731F34E25885ECCC" xml:space="preserve"><value>動き</value><comment>Движение</comment></data>
   <data name="S3F70F0AD6764EF96" xml:space="preserve"><value>履歴を消去</value><comment>Очистить историю</comment></data>
   <data name="S4EDE614E24611507" xml:space="preserve"><value>ピン留めをリストで表示</value><comment>Закреплённые списком</comment></data>

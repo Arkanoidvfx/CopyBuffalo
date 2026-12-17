@@ -210,12 +210,16 @@ internal sealed partial class HistoryMapWindow
                 && Clipboard.GetText() == anchor.Text, "cancelling after file preparation removes its decrypted staging directory");
             var original = new ClipItem { Text = "ЯС42-000839", Html = "<b>ЯС42-000839</b>" };
             var rule = new PasteReplacement(true, "-", "вн");
-            Paster.SetClipboardAsync(original, false, store.ImagesDir, textOverride: rule.For(original)).GetAwaiter().GetResult();
+            uint prepared = Paster.SetClipboardAsync(original, false, store.ImagesDir, textOverride: rule.For(original)).GetAwaiter().GetResult();
+            check(Paster.ClipboardUnchanged(prepared, Native.GetClipboardSequenceNumber()), "clipboard sequence belongs to the intended write");
             var replacementData = System.Windows.Clipboard.GetDataObject();
             check(System.Windows.Clipboard.GetText() == "ЯС42вн000839" && original.Text == "ЯС42-000839"
                 && replacementData?.GetDataPresent(DataFormats.Html, false) == false && replacementData.GetDataPresent(Paster.OwnFormat),
                 "paste replacement writes plain text and the history marker to the isolated clipboard");
             Paster.CopyText("ЯС42зв0321312");
+            check(!Paster.ClipboardUnchanged(prepared, Native.GetClipboardSequenceNumber())
+                && Paster.CopyText("stale", expected: prepared) == 0 && Clipboard.GetText() == "ЯС42зв0321312",
+                "intervening copy cancels stale replacement before publication");
             var mapHwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
             var profiles = new PasteReplacement([new ReplacementProfile(true, "зв", "вн", [new(System.Diagnostics.Process.GetCurrentProcess().ProcessName, "ПП")])]);
             CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
@@ -244,6 +248,12 @@ internal sealed partial class HistoryMapWindow
             CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
             check(Clipboard.GetText() == own,
                 "Ctrl+V respects a fresh application copy whose text matches an earlier replacement");
+            var localOnly = Paster.TextClipboard("ЯС42зв0321312");
+            localOnly.SetData("CanUploadToCloudClipboard", new MemoryStream(new byte[4]));
+            Clipboard.SetDataObject(localOnly, true);
+            CtrlVReplacement.Prepare(profiles, IntPtr.Zero);
+            check(Clipboard.GetText() == "ЯС42зв0321312" && Clipboard.ContainsData("CanUploadToCloudClipboard"),
+                "direct replacement leaves local-only text intact");
             Paster.CopyText("nothing to replace");
             CtrlVReplacement.Prepare(profiles, mapHwnd);
             check(Clipboard.GetText() == "nothing to replace", "Ctrl+V replacement leaves unmatched clipboard text untouched");
@@ -288,6 +298,17 @@ internal sealed partial class HistoryMapWindow
                 Pump(() => liveStore.Items.Any(i => i.IsSensitive && i.Text == "secret   ") && !listener.Capturing);
                 check(Clipboard.GetText() == "secret   " && Clipboard.ContainsData("CanIncludeInClipboardHistory"),
                     "ordinary password copies retain significant whitespace and privacy metadata");
+                Clipboard.SetDataObject(localOnly, true);
+                Pump(() => liveStore.Items.Any(i => i.Text == "ЯС42зв0321312") && !listener.Capturing);
+                liveStore.Save();
+                var restored = new HistoryStore(Path.Combine(directory, "clipboard-cleanup.dat"));
+                restored.Load(DateTime.UtcNow);
+                var restricted = restored.Items.Single(i => i.Text == "ЯС42зв0321312");
+                Paster.SetClipboardAsync(restricted, false, restored.ImagesDir).GetAwaiter().GetResult();
+                check(restricted.IsSensitive && Clipboard.GetText() == restricted.Text
+                    && Clipboard.GetData("CanUploadToCloudClipboard") is MemoryStream cloud
+                    && BitConverter.ToInt32(cloud.ToArray(), 0) == 0,
+                    "cloud-only exclusion survives capture, encrypted history reload and clipboard replay");
             }
             foreach (bool dark in new[] { true, false })
             foreach (var width in new[] { 1280, 800, 801, 802 })

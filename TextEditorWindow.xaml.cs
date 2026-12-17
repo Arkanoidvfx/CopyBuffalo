@@ -14,6 +14,7 @@ partial class TextEditorWindow : Window
     readonly ClipItem _item;
     readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly ListCollectionView _sources;
+    bool _draftSensitive, _replacementSensitive;
     int _saveVersion;
     bool _ready, _closing, _allowClose;
 
@@ -23,6 +24,8 @@ partial class TextEditorWindow : Window
         _item = item;
         _sources = new ListCollectionView(store.Items);
         InitializeComponent();
+        ProtectEditor(ReplaceTo, () => _replacementSensitive = true, () => _replacementSensitive);
+        ProtectEditor(Editor, () => _draftSensitive = true, () => _draftSensitive || item.IsSensitive);
         Editor.Text = item.Text;
         Editor.IsUndoEnabled = false;
         Editor.IsUndoEnabled = true;
@@ -79,6 +82,18 @@ partial class TextEditorWindow : Window
         Top = Math.Clamp(Top, bounds.Top, Math.Max(bounds.Top, bounds.Bottom - Height));
     }
 
+    internal static void ProtectEditor(TextBox editor, Action mark, Func<bool> sensitive)
+    {
+        DataObject.AddPastingHandler(editor, (_, e) =>
+        {
+            if (ClipboardWatcher.Sensitive(e.SourceDataObject, includeViewerIgnore: !e.SourceDataObject.GetDataPresent(Paster.OwnFormat))) mark();
+        });
+        DataObject.AddCopyingHandler(editor, (_, e) =>
+        {
+            if (sensitive()) Paster.MarkSensitive(e.DataObject);
+        });
+    }
+
     void Editor_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!_ready) return;
@@ -122,6 +137,7 @@ partial class TextEditorWindow : Window
         if (result == null) { ShowFindReplaceStatus(UiText.T("Текст не изменился.")); return; }
 
         FindReplaceStatus.Visibility = Visibility.Collapsed;
+        _draftSensitive |= _replacementSensitive || _store.KnownSecret(ReplaceTo.Text);
         int caret = Math.Min(Editor.CaretIndex, result.Length);
         using (Editor.DeclareChangeBlock())
         {
@@ -205,7 +221,7 @@ partial class TextEditorWindow : Window
         SetStatus(UiText.T("Сохраняется…"), "\uE895", "TextSecondary");
         try
         {
-            _store.UpdateText(_item, text);
+            _store.UpdateText(_item, text, _draftSensitive);
             await _store.SaveAsync();
             if (version == _saveVersion)
             {
@@ -330,6 +346,19 @@ partial class TextEditorWindow : Window
             restored.Load(now);
             check(restored.Items.Single(i => i.Id == item.Id).Text == item.Text && item.Kind == "text" && !item.IsMono
                 && item.TileTitle == item.Text, "закрытие записало диск и сбросило кеши типа и предпросмотра");
+            var protectedEditor = new TextEditorWindow(store, item);
+            protectedEditor.Editor.RaiseEvent(new DataObjectPastingEventArgs(Paster.TextClipboard("private", sensitive: true), false, DataFormats.UnicodeText));
+            check(protectedEditor._draftSensitive, "standard paste marks the full editor draft");
+            protectedEditor._draftSensitive = false;
+            protectedEditor.ReplaceFrom.Text = "правка";
+            protectedEditor.ReplaceTo.RaiseEvent(new DataObjectPastingEventArgs(Paster.TextClipboard("private", sensitive: true), false, DataFormats.UnicodeText));
+            protectedEditor.ReplaceTo.Text = "private";
+            protectedEditor.ReplaceAll_Click(protectedEditor, new RoutedEventArgs());
+            check(protectedEditor._draftSensitive, "Find and Replace carries marked text into the draft");
+            protectedEditor.Editor.Text = "note with private value";
+            protectedEditor.Close();
+            PumpUntil(() => item.IsSensitive && item.Text == "note with private value");
+            check(item.Preview == "********", "full editor retains pasted sensitivity");
             store.UpdateText(item, "");
             check(item.Text == "", "пустая правка не удаляет запись");
             store.Storage = new StorageSettings(TextThousands: 10);

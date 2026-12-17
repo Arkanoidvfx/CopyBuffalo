@@ -75,9 +75,9 @@ partial class PanelWindow
         const string link = "https://github.com/VAST-AI-Research/UniRig";
         var links = new HistoryStore(Path.Combine(directory, "password-links", "history.dat"));
         links.Add(link, null, null, now, "chrome", sensitive: true);
-        links.Add(link, null, null, now.AddSeconds(1), "chrome", sensitive: true);
-        check(links.Items.Count == 1 && links.Items[0] is { IsSensitive: false, Preview: link, Kind: "url" },
-            "link flagged by its source app stays readable, also when copied again");
+        links.Add(link, null, null, now.AddSeconds(1), "chrome");
+        check(links.Items.Count == 1 && links.Items[0] is { IsSensitive: true, Preview: "********" },
+            "explicitly protected links remain protected on recopy");
         links.Items.Add(new ClipItem { Text = "https://example.invalid/older", IsSensitive = true, CreatedAt = now, LastUsedAt = now });
         links.Items.Add(new ClipItem { Text = link, IsSensitive = true, CreatedAt = now, LastUsedAt = now });
         links.Items.Add(new ClipItem { Text = "https://example.invalid/?token=abc", IsSensitive = true, CreatedAt = now, LastUsedAt = now });
@@ -85,11 +85,11 @@ partial class PanelWindow
         var reloaded = new HistoryStore(Path.Combine(directory, "password-links", "history.dat"));
         reloaded.Load(now.AddSeconds(2));
         check(reloaded.Items.Count == 3 && reloaded.Items.Where(i => i.Text.Contains("token=", StringComparison.Ordinal)).All(i => i.IsSensitive)
-            && reloaded.Items.Where(i => !i.Text.Contains("token=", StringComparison.Ordinal)).All(i => !i.IsSensitive),
-            "links masked by older versions are restored and merged on load; secret parameters stay masked");
+            && reloaded.Items.Where(i => !i.Text.Contains("token=", StringComparison.Ordinal)).All(i => i.IsSensitive),
+            "previously protected links stay masked on load");
         var persisted = new HistoryStore(Path.Combine(directory, "password-links", "history.dat"));
         persisted.Load(now.AddSeconds(3));
-        check(persisted.Items.Count(i => i.IsSensitive) == 1, "restored links are saved, not recalculated on every start");
+        check(persisted.Items.Count(i => i.IsSensitive) == 3, "protected links survive repeated reload");
 
         var panel = new PanelWindow(store, new SymbolCatalog(Path.Combine(directory, "passwords", "symbols.json")));
         try

@@ -24,9 +24,8 @@ partial class PanelWindow : Window
     const double EnterScale = 0.96, EnterShift = 6; // появление: небольшой рост и сдвиг от каретки, без «прыжка» с 80%
     bool _hiding;
     int _visibilityVersion;
-    int _framesRemaining;
     TimeSpan? _lastAnimationFrame;
-    Action? _afterAnimationFrames;
+    Action<double>? _animationFrame;
     CancellationTokenSource? _gifPlayback;
     Image? _gifTarget;
     readonly DispatcherTimer _zoomTimer = new();
@@ -204,7 +203,7 @@ partial class PanelWindow : Window
             _infoTimer.Stop();
             if (_shown?.Compact == true && ReferenceEquals(_shown, _transient)) CloseTransient();
         };
-        Closed += (_, _) => { _infoTimer.Stop(); _visibilityVersion++; CancelFrameWait(); };
+        Closed += (_, _) => { _infoTimer.Stop(); _visibilityVersion++; StopAnimationFrames(); };
         _zoomTimer.Tick += (_, _) => OpenZoom();
         _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); OpenPeek(); };
         _siteUnload.Tick += (_, _) => UnloadSitePeek();
@@ -247,7 +246,7 @@ partial class PanelWindow : Window
         _store = store;
         _symbols = symbols;
         TypeRequested += symbols.Use;
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { symbols.Reorder(); EndResize(); } ShowInfoProgress(InfoProgress.Visibility == Visibility.Visible); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { StopAnimationFrames(); symbols.Reorder(); EndResize(); } ShowInfoProgress(InfoProgress.Visibility == Visibility.Visible); };
         LostMouseCapture += (_, _) => EndResize();
 
         // Фильтр смотрит на запрос каталога, а не на поле поиска: по нему же собраны найденные по чтению клетки.
@@ -291,7 +290,7 @@ partial class PanelWindow : Window
         Search.ApplyTemplate();
         if (Search.Template.FindName("PART_Clear", Search) is Button clearSearch)
             clearSearch.Click += (_, _) => { Search.Text = ""; Search.Focus(); };
-        foreach (var toggle in new[] { AnimationsToggle, OutsideHideToggle, KeyHintsToggle, TextPeekToggle, InlineEditHoldToggle, AutoUpdateToggle, MomentAccountToggle, SymbolSortToggle })
+        foreach (var toggle in new[] { AnimationsToggle, OutsideHideToggle, KeyHintsToggle, TextPeekToggle, InlineEditHoldToggle, AutoUpdateToggle, MomentAccountToggle, PhoneToggle, PhoneClipboardToggle, SymbolSortToggle })
         {
             toggle.Checked += AnimateSwitch;
             toggle.Unchecked += AnimateSwitch;
@@ -441,37 +440,51 @@ partial class PanelWindow : Window
     /// <summary>Сдвиг при появлении — со стороны каретки: панель под ней выезжает вниз, над ней — вверх.</summary>
     double ShiftFrom => Root.RenderTransformOrigin.Y > 0.5 ? EnterShift : -EnterShift;
 
-    /// <summary>Появление: размер 96% → 100%, сдвиг 6 px к месту, видимость 0 → 1; кривая входа (резкий старт, мягкая остановка).</summary>
-    void AnimateIn()
+    void SetEntrance(double progress)
     {
-        _hiding = false;
-        Animate(EnterScale, 1, ShiftFrom, 0, 0, 1, ShowDurationMs, Motion.In, null);
+        const double warmupOpacity = 1.0 / 255; // при нуле WPF может пропустить прогрев
+        RootScale.ScaleX = RootScale.ScaleY = EnterScale + (1 - EnterScale) * progress;
+        RootShift.Y = ShiftFrom * (1 - progress);
+        Root.Opacity = warmupOpacity + (1 - warmupOpacity) * progress;
     }
 
-    /// <summary>
-    /// После долгого простоя первый кадр рисуется медленно: память процесса выгружена, кэши глифов и картинок остыли.
-    /// Часы анимации идут с BeginAnimation, и 100 мс съедал этот кадр — панель появлялась рывком, мерцая.
-    /// Поэтому первый кадр рисуем почти прозрачным, а анимацию запускаем со второго, когда отрисовка уже идёт.
-    /// </summary>
-    void AnimateInAfterFirstFrame()
+    int PrepareEntrance()
     {
-        if (!Animations) { AnimateIn(); return; }
-        AfterFrames(2, () => { if (IsVisible && !_hiding) AnimateIn(); });
+        RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        RootScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        RootShift.BeginAnimation(TranslateTransform.YProperty, null);
+        Root.BeginAnimation(OpacityProperty, null);
+        int ms = Animations ? ShowDurationMs : 0;
+        SetEntrance(ms == 0 ? 1 : 0);
+        return ms;
     }
 
-    /// <summary>Ждём разные кадры WPF: несколько Rendering могут иметь одно и то же RenderingTime.</summary>
-    void AfterFrames(int n, Action action)
+    void AnimateIn(int ms)
     {
-        CancelFrameWait();
-        _framesRemaining = n;
-        _afterAnimationFrames = action;
+        if (ms == 0) return;
+        // Первый кадр прогревает окно. Уже на втором двигаемся, не отдавая всю анимацию одному долгому кадру.
+        double elapsed = 0;
+        WatchFrames(deltaMs =>
+        {
+            elapsed += Math.Min(deltaMs, 1000.0 / 30);
+            double t = Animations ? Math.Min(elapsed / ms, 1) : 1;
+            SetEntrance(Motion.In.Ease(t));
+            if (t >= 1) StopAnimationFrames();
+        });
+    }
+
+    void WatchFrames(Action<double> frame)
+    {
+        StopAnimationFrames();
+        _animationFrame = frame;
         CompositionTarget.Rendering += OnAnimationRendering;
     }
 
-    void CancelFrameWait()
+    void StopAnimationFrames()
     {
+        if (_animationFrame == null) return;
         CompositionTarget.Rendering -= OnAnimationRendering;
-        _afterAnimationFrames = null;
+        _animationFrame = null;
         _lastAnimationFrame = null;
     }
 
@@ -479,12 +492,11 @@ partial class PanelWindow : Window
 
     void AdvanceAnimationFrame(TimeSpan time)
     {
-        if (_afterAnimationFrames == null || _lastAnimationFrame == time) return;
+        if (_animationFrame == null) return;
+        if (_lastAnimationFrame is not { } last) { _lastAnimationFrame = time; return; }
+        if (time <= last) return;
         _lastAnimationFrame = time;
-        if (--_framesRemaining > 0) return;
-        var action = _afterAnimationFrames;
-        CancelFrameWait();
-        action();
+        _animationFrame((time - last).TotalMilliseconds);
     }
 
     /// <summary>Исчезновение: размер → 96%, видимость → 0 с разгоном; затем Hide.</summary>
@@ -492,7 +504,7 @@ partial class PanelWindow : Window
     {
         if (!IsVisible || _hiding) return;
         int version = ++_visibilityVersion;
-        CancelFrameWait();
+        StopAnimationFrames();
         EndInlineEdit(save: true);
         FinishMergeSelection(open: false);
         FinishDragVisual();
@@ -508,7 +520,7 @@ partial class PanelWindow : Window
         SettingsFlyout.Visibility = Visibility.Collapsed;
         _hiding = true;
         _imageViewer?.Close();
-        Animate(null, EnterScale, null, 0, null, 0, HideDurationMs, Motion.Out, () =>
+        AnimateOut(() =>
         {
             if (!_hiding || version != _visibilityVersion) return;
             // Прозрачное окно (layered) при следующем Show на кадр показывает то, что было на экране перед Hide.
@@ -516,9 +528,10 @@ partial class PanelWindow : Window
             // при следующем появлении. Сначала дорисовываем полностью прозрачный кадр, потом Hide.
             Root.BeginAnimation(OpacityProperty, null);
             Root.Opacity = 0;
-            AfterFrames(2, () =>
+            WatchFrames(_ =>
             {
                 if (!_hiding || version != _visibilityVersion) return;
+                StopAnimationFrames();
                 _hiding = false;
                 Hide();
             });
@@ -542,31 +555,17 @@ partial class PanelWindow : Window
         Search.Focus();
     }
 
-    /// <summary>
-    /// Scale, сдвиг и Opacity всего Root. From = null — от текущего значения (исчезновение посреди появления не дёргается).
-    /// Анимация выключена — сразу конечное состояние.
-    /// </summary>
-    void Animate(double? scaleFrom, double scaleTo, double? shiftFrom, double shiftTo, double? opacityFrom, double opacityTo,
-        int ms, IEasingFunction ease, Action? done)
+    /// <summary>От текущего значения, чтобы прерывание появления не давало скачка.</summary>
+    void AnimateOut(Action done)
     {
-        if (!Animations || ms <= 0)
-        {
-            RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            RootScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            RootShift.BeginAnimation(TranslateTransform.YProperty, null);
-            Root.BeginAnimation(OpacityProperty, null);
-            RootScale.ScaleX = RootScale.ScaleY = Root.Opacity = 1;
-            RootShift.Y = 0;
-            done?.Invoke();
-            return;
-        }
-        var duration = TimeSpan.FromMilliseconds(ms);
-        DoubleAnimation Anim(double? from, double to) => new(to, duration) { From = from, EasingFunction = ease };
-        var fade = Anim(opacityFrom, opacityTo);
-        if (done != null) fade.Completed += (_, _) => done();
-        RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, Anim(scaleFrom, scaleTo));
-        RootScale.BeginAnimation(ScaleTransform.ScaleYProperty, Anim(scaleFrom, scaleTo));
-        RootShift.BeginAnimation(TranslateTransform.YProperty, Anim(shiftFrom, shiftTo));
+        if (!Animations || HideDurationMs == 0) { done(); return; }
+        var duration = TimeSpan.FromMilliseconds(HideDurationMs);
+        DoubleAnimation Anim(double to) => new(to, duration) { EasingFunction = Motion.Out };
+        var fade = Anim(0);
+        fade.Completed += (_, _) => done();
+        RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, Anim(EnterScale));
+        RootScale.BeginAnimation(ScaleTransform.ScaleYProperty, Anim(EnterScale));
+        RootShift.BeginAnimation(TranslateTransform.YProperty, Anim(0));
         Root.BeginAnimation(OpacityProperty, fade);
     }
 
@@ -577,7 +576,7 @@ partial class PanelWindow : Window
         long started = System.Diagnostics.Stopwatch.GetTimestamp(), mark = started;
         int Phase() { long now = System.Diagnostics.Stopwatch.GetTimestamp(); int ms = (int)System.Diagnostics.Stopwatch.GetElapsedTime(mark, now).TotalMilliseconds; mark = now; return ms; }
         _visibilityVersion++;
-        CancelFrameWait();
+        StopAnimationFrames();
         _outsideTimer.Stop();
         _deactivateTimer.Stop();
         HideShortcuts();
@@ -605,22 +604,13 @@ partial class PanelWindow : Window
         _anchor = anchor;
         ResetSize(); // окно могли растянуть или скрыть с открытыми настройками
         Place(anchor);
-        // Ставим стартовое состояние напрямую до Show: нулевая анимация может примениться
-        // лишь на следующем кадре и показать старое содержимое после долгого простоя.
         _hiding = false;
-        RootScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        RootScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-        RootShift.BeginAnimation(TranslateTransform.YProperty, null);
-        Root.BeginAnimation(OpacityProperty, null);
-        RootScale.ScaleX = RootScale.ScaleY = Animations ? EnterScale : 1;
-        RootShift.Y = Animations ? ShiftFrom : 0;
-        // 1/255, а не 0: полностью прозрачное WPF может не рисовать, а первый кадр как раз должен всё прогреть.
-        Root.Opacity = Animations ? 0.004 : 1;
+        int entranceMs = PrepareEntrance();
         int prep = Phase();
         Show();
         int window = Phase();
         Place(anchor); // WPF при первом показе может переставить окно — фиксируем ещё раз
-        if (!_hiding) AnimateInAfterFirstFrame();
+        if (!_hiding && IsVisible) AnimateIn(entranceMs);
         BringToFront();
         int front = Phase();
         Search.Focus();
@@ -1458,20 +1448,22 @@ partial class PanelWindow : Window
     void ShowGeneralSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(0);
     void ShowStorageSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(1);
     void ShowVfxSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(2);
+    void ShowPhoneSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(7);
     void ShowLookSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(3);
     void ShowWindowSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(4);
     void ShowEntriesSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(5);
     void ShowReplacementSettings_Click(object sender, RoutedEventArgs e) => ShowSettingsPage(6);
     void ShowSettingsPage(int page)
     {
-        ScrollViewer[] views = [GeneralSettingsView, StorageSettingsView, VfxSettingsView, LookSettingsView, WindowSettingsView, EntriesSettingsView, ReplacementSettingsView];
-        RadioButton[] tabs = [GeneralSettingsTab, StorageSettingsTab, VfxSettingsTab, LookSettingsTab, WindowSettingsTab, EntriesSettingsTab, ReplacementSettingsTab];
+        ScrollViewer[] views = [GeneralSettingsView, StorageSettingsView, VfxSettingsView, LookSettingsView, WindowSettingsView, EntriesSettingsView, ReplacementSettingsView, PhoneSettingsView];
+        RadioButton[] tabs = [GeneralSettingsTab, StorageSettingsTab, VfxSettingsTab, LookSettingsTab, WindowSettingsTab, EntriesSettingsTab, ReplacementSettingsTab, PhoneSettingsTab];
         bool changed = views[page].Visibility != Visibility.Visible;
         for (int i = 0; i < views.Length; i++) views[i].Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
         tabs[page].IsChecked = true;
         if (changed) Motion.Enter(views[page], 0, 10);
         double step = tabs[page].Height + tabs[page].Margin.Bottom; // разделы одной высоты, полоска переезжает к выбранному
         Motion.To(Motion.Shift(SettingsNavMark), TranslateTransform.YProperty, SettingsNavList.Children.IndexOf(tabs[page]) * step, SettingsFlyout.IsVisible ? Motion.Slow : 0);
+        if (page == 7) RefreshPhone(); // адрес в сети мог смениться
         if (page == 0) { RefreshMomentAccount(); RefreshDiscordProfile(); }
         if (page == 3) { RefreshPlayerSkins(); RefreshSkinChoices(); RefreshDiscordProfile(); } // скин мог выпасть в плеере, пока панель была скрыта
         FitSettings();
